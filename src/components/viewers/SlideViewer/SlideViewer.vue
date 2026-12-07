@@ -346,7 +346,12 @@
           blendTime: 0,
           minLevel: 10,
           preserveImageSizeOnResize: true,
-          maxZoomPixelRatio: 2
+          maxZoomPixelRatio: 2,
+          // Tiles load as <img> through the API, which redirects to S3. Without
+          // this the browser sends the .pennsieve.io cookies with every tile,
+          // and with a token in the URL the API rejects the request (Tomcat:
+          // request header too large).
+          crossOriginPolicy: 'Anonymous'
         })
 
         this.overlay = this.slideViewer.fabricjsOverlay()
