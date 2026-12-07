@@ -295,7 +295,10 @@
        * Get viewer data from API
        */
       getViewerData: function () {
-        this.sendXhr(this.getViewerDataUrl)
+        // The URL computeds are async (they wait for the token): resolve
+        // them, or fetch requests "[object Promise]" relative to the page.
+        this.getViewerDataUrl
+          .then(url => this.sendXhr(url))
           .then(response => this.getViewerTileData(response))
           .catch(this.handleXhrError.bind(this))
       },
@@ -792,7 +795,8 @@
        * Get annotations and set state
        */
       getAnnotations: function() {
-        this.sendXhr(this.getAnnotationsUrl)
+        this.getAnnotationsUrl
+          .then(url => this.sendXhr(url))
           .then(response => {
             const annotations = propOr({}, 'annotations', response)
             const layers = propOr([], 'layers', response)
