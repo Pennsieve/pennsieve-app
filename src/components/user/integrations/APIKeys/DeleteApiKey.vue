@@ -1,8 +1,7 @@
 <script setup>
 import { ref } from 'vue'
-import { useGetToken } from '@/composables/useGetToken'
-import { useSendXhr, useHandleXhrError } from '@/mixins/request/request_composable'
-import * as siteConfig from '@/site-config/site.json'
+import { useHandleXhrError } from '@/mixins/request/request_composable'
+import { deleteApiKey } from './apiKeysService'
 import BfButton from '@/components/shared/bf-button/BfButton.vue'
 
 const emit = defineEmits(['close', 'api-key-deleted'])
@@ -28,9 +27,7 @@ async function sendRequest() {
 
   isDeleting.value = true
   try {
-    const token = await useGetToken()
-    const url = `${siteConfig.apiUrl}/token/${encodeURIComponent(keyToDelete)}?api_key=${token}`
-    await useSendXhr(url, { method: 'DELETE' })
+    await deleteApiKey(keyToDelete)
     emit('api-key-deleted', { apiKey: props.apiKey, type: 'DELETED' })
   } catch (error) {
     useHandleXhrError(error)

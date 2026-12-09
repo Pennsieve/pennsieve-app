@@ -1,9 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
-import { useGetToken } from '@/composables/useGetToken'
-import { useSendXhr } from '@/mixins/request/request_composable'
-import * as siteConfig from '@/site-config/site.json'
+import { fetchApiKeys, switchActiveOrganization } from './APIKeys/apiKeysService'
 import IconRemove from '@/components/icons/IconRemove.vue'
 import BfButton from '@/components/shared/bf-button/BfButton.vue'
 import ApiKeyDetail from './APIKeys/ApiKeyDetail.vue'
@@ -35,9 +33,7 @@ async function switchOrgAndFetchKeys() {
   const targetOrgId = selectedWorkspace.value
   if (profile.value?.preferredOrganization !== targetOrgId) {
     try {
-      const token = await useGetToken()
-      const switchOrgUrl = `${siteConfig.apiUrl}/session/switch-organization?organization_id=${targetOrgId}&api_key=${token}`
-      const updatedProfile = await useSendXhr(switchOrgUrl, { method: 'PUT' })
+      const updatedProfile = await switchActiveOrganization(targetOrgId)
       if (fetchRequestId !== latestFetchRequestId) return
 
       store.dispatch('updateProfile', updatedProfile)
@@ -56,12 +52,10 @@ async function switchOrgAndFetchKeys() {
 async function fetchAPIKeys(fetchRequestId = ++latestFetchRequestId) {
   isLoadingKeys.value = true
   try {
-    const token = await useGetToken()
-    const apiKeysUrl = `${siteConfig.apiUrl}/token?api_key=${token}`
-    const fetchedKeys = await useSendXhr(apiKeysUrl)
+    const fetchedKeys = await fetchApiKeys()
     if (fetchRequestId !== latestFetchRequestId) return
 
-    apiKeys.value = Array.isArray(fetchedKeys) ? fetchedKeys : []
+    apiKeys.value = fetchedKeys
   } catch (error) {
     if (fetchRequestId !== latestFetchRequestId) return
     console.error('Failed to fetch API keys:', error)

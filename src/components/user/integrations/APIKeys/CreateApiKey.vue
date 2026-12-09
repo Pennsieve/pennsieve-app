@@ -1,8 +1,7 @@
 <script setup>
 import { ref, watch, nextTick } from 'vue'
-import { useGetToken } from '@/composables/useGetToken'
-import { useSendXhr, useHandleXhrError } from '@/mixins/request/request_composable'
-import * as siteConfig from '@/site-config/site.json'
+import { useHandleXhrError } from '@/mixins/request/request_composable'
+import { createApiKey } from './apiKeysService'
 import BfButton from '@/components/shared/bf-button/BfButton.vue'
 
 const props = defineProps({
@@ -69,17 +68,10 @@ watch(() => props.dialogVisible, async (isVisible) => {
 async function sendRequest() {
   isCreating.value = true
   try {
-    const token = await useGetToken()
-    const url = `${siteConfig.apiUrl}/token?api_key=${token}`
-    const response = await useSendXhr(url, {
-      method: 'POST',
-      body: {
-        name: ruleForm.value.apiKeyName.trim()
-      }
-    })
+    const createdKey = await createApiKey(ruleForm.value.apiKeyName.trim())
 
     ruleForm.value.apiKeyName = ''
-    emit('api-key-created', { apiKey: response, type: 'CREATED' })
+    emit('api-key-created', { apiKey: createdKey, type: 'CREATED' })
   } catch (err) {
     useHandleXhrError(err)
   } finally {
