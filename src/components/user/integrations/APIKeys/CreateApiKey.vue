@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useGetToken } from '@/composables/useGetToken'
 import { useSendXhr, useHandleXhrError } from '@/mixins/request/request_composable'
 import { compose, defaultTo, includes, indexOf, map, not, path, toLower } from 'ramda'
@@ -13,7 +13,7 @@ const props = defineProps({
     },
     apiKeys: {
       type: Array,
-      default: [],
+      default: () => [],
     },
 })
 const emit = defineEmits(['close','api-key-created'])
@@ -25,8 +25,8 @@ const ruleForm = ref({
 const rules= ref({
   apiKeyName: [
     { validator: (rule, value, callback) => {
-        if (!value) {
-          callback(new Error('Please provide an API key'))
+        if (!value || !value.trim()) {
+          return callback(new Error('Please provide a label for the API key'))
         }
 
         const isUnique = checkUniqueName(props.apiKeys, ['name'], value, '')
@@ -41,8 +41,11 @@ const rules= ref({
 
 const apiKeyFormRef = ref(null)
 
+const isCreating = ref(false)
+
 function onFormSubmit(e) {
-  e.preventDefault()
+  e?.preventDefault()
+  if (isCreating.value) return
   apiKeyFormRef.value
     .validate((valid) => {
       if (!valid) {
@@ -52,10 +55,19 @@ function onFormSubmit(e) {
     })
 }
 
+// Reset the form each time the dialog opens so stale input/errors don't linger
+watch(() => props.dialogVisible, (isVisible) => {
+  if (isVisible) {
+    ruleForm.value.apiKeyName = ''
+    apiKeyFormRef.value?.clearValidate()
+  }
+})
+
 /**
  * Makes XHR call to create api key
  */
 async function sendRequest() {
+  isCreating.value = true
   try {
     const token = await useGetToken()
     const url = `${siteConfig.apiUrl}/token?api_key=${token}`
@@ -65,14 +77,13 @@ async function sendRequest() {
         name: ruleForm.value.apiKeyName
       }
     })
-    
-    // Using console.log since we don't have ElMessage available
-    console.log('API key successfully added')
-    
+
     ruleForm.value.apiKeyName = ""
     emit('api-key-created', { apiKey: response, type: 'CREATED' })
   } catch (err) {
     useHandleXhrError(err)
+  } finally {
+    isCreating.value = false
   }
 }
 
@@ -106,7 +117,6 @@ function closeDialog() {
   <el-dialog
     class="dark-header"
     :modelValue="dialogVisible"
-    @update:modelValue="dialogVisible = $event"
     :show-close="false"
     @close="closeDialog"
   >
@@ -123,6 +133,7 @@ function closeDialog() {
       :model="ruleForm"
       :rules="rules"
       label-position="top"
+      @submit.prevent="onFormSubmit"
     >
       <el-form-item
         label="Label"
@@ -145,7 +156,10 @@ function closeDialog() {
       >
         Cancel
       </bf-button>
-      <bf-button @click="onFormSubmit">
+      <bf-button
+        :processing="isCreating"
+        @click="onFormSubmit"
+      >
         Confirm
       </bf-button>
     </template>

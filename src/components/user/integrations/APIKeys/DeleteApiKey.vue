@@ -1,7 +1,7 @@
 <script setup>
+import { ref } from 'vue'
 import { useGetToken } from '@/composables/useGetToken'
 import { useSendXhr, useHandleXhrError } from '@/mixins/request/request_composable'
-import { pathOr } from 'ramda'
 import * as siteConfig from '@/site-config/site.json'
 import BfDialogHeader from '@/components/shared/bf-dialog-header/BfDialogHeader.vue'
 import BfButton from '@/components/shared/bf-button/BfButton.vue'
@@ -10,10 +10,10 @@ const emit = defineEmits(['close','api-key-deleted'])
 const props = defineProps({
   apiKey: {
     type: Object,
-    default: {
+    default: () => ({
       name: '',
       key: ''
-    },
+    }),
   },
   dialogVisible: {
     type: Boolean,
@@ -21,20 +21,22 @@ const props = defineProps({
   }
 })
 
+const isDeleting = ref(false)
+
 async function sendRequest() {
+  const keyToDelete = props.apiKey?.key
+  if (!keyToDelete || isDeleting.value) return
+
+  isDeleting.value = true
   try {
     const token = await useGetToken()
-    const apiKey = pathOr('', ['apiKey', 'key'], props)
-    const url = `${siteConfig.apiUrl}/token/${apiKey}?api_key=${token}`
-    
-    await useSendXhr(url, {
-      method: 'DELETE'
-    })
-    
-    console.log('API key successfully deleted')
+    const url = `${siteConfig.apiUrl}/token/${encodeURIComponent(keyToDelete)}?api_key=${token}`
+    await useSendXhr(url, { method: 'DELETE' })
     emit('api-key-deleted', { apiKey: props.apiKey, type: 'DELETED' })
   } catch (error) {
     useHandleXhrError(error)
+  } finally {
+    isDeleting.value = false
   }
 }
 
@@ -47,7 +49,6 @@ function closeDialog() {
     <el-dialog
       class="dark-header"
       :modelValue="dialogVisible"
-      @update:modelValue="dialogVisible = $event"
       :show-close="false"
       @close="closeDialog"
     >
@@ -70,6 +71,7 @@ function closeDialog() {
           </bf-button>
           <bf-button
             class="red"
+            :processing="isDeleting"
             @click="sendRequest"
           >
             Confirm

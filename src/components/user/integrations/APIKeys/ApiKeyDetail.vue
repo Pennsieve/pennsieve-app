@@ -1,7 +1,6 @@
 <template>
   <el-dialog
     :modelValue="dialogVisible"
-    @update:modelValue="dialogVisible = $event"
     :show-close="false"
     @close="closeDialog"
   >
@@ -59,11 +58,11 @@ export default {
     },
     apiKey: {
       type: Object,
-      default: {
+      default: () => ({
         name: '',
         key: '',
         secret: '',
-      },
+      }),
     },
   },
 
@@ -78,38 +77,30 @@ export default {
     /**
      * Copy API key to clipboard
      */
-    copyApiKey: function() {
+    copyApiKey: async function() {
       try {
-        const key = this.apiKey.key
-        navigator.clipboard.writeText(key)
+        await navigator.clipboard.writeText(this.apiKey.key)
         this.copyText = 'API key copied to the clipboard.'
-
       } catch {
         this.copyText = 'Unable to copy key to the clipboard.'
-
       }
-
     },
     /**
      * Copy API secret to clipboard
      */
-    copyApiSecret: function() {
-
+    copyApiSecret: async function() {
       try {
-        const secret = this.apiKey.secret
-        navigator.clipboard.writeText(secret)
+        await navigator.clipboard.writeText(this.apiKey.secret)
         this.copyText = 'API secret copied to the clipboard.'
-
       } catch {
         this.copyText = 'Unable to copy secret to the clipboard.'
-
       }
-
     },
     /**
      * Closes the dialog
      */
     closeDialog: function() {
+      this.copyText = ''
       this.$emit('close')
     }
   }

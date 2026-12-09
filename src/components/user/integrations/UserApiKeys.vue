@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 import { useGetToken } from '@/composables/useGetToken'
 import { useSendXhr } from '@/mixins/request/request_composable'
@@ -17,44 +17,52 @@ const workspaces = computed(() => store.state.organizations || [])
 const selectedWorkspace = ref('')
 const apiKeys = ref([])
 const isLoadingKeys = ref(false)
-
+let latestFetchRequestId = 0
 
 async function switchOrgAndFetchKeys() {
+  const fetchRequestId = ++latestFetchRequestId
   apiKeys.value = []
   isLoadingKeys.value = true
 
-  // Switch workspace prior to submitting request
-  let targetOrgId = selectedWorkspace.value
+  // API keys are scoped to the active workspace, so switch before fetching
+  const targetOrgId = selectedWorkspace.value
   if (profile.value?.preferredOrganization !== targetOrgId) {
     try {
       const token = await useGetToken()
       const switchOrgUrl = `${siteConfig.apiUrl}/session/switch-organization?organization_id=${targetOrgId}&api_key=${token}`
-      const response = await useSendXhr(switchOrgUrl, { method: 'PUT' })
-      
-      store.dispatch('updateProfile', response)
-      await fetchAPIKeys()
+      const updatedProfile = await useSendXhr(switchOrgUrl, { method: 'PUT' })
+      if (fetchRequestId !== latestFetchRequestId) return
+
+      store.dispatch('updateProfile', updatedProfile)
     } catch (err) {
       console.error('Unable to select the organization:', err)
-      isLoadingKeys.value = false
+      if (fetchRequestId === latestFetchRequestId) {
+        isLoadingKeys.value = false
+        selectedWorkspace.value = profile.value?.preferredOrganization || ''
+      }
+      return
     }
-  } else {
-    await fetchAPIKeys()
   }
+  await fetchAPIKeys(fetchRequestId)
 }
 
-async function fetchAPIKeys() {
-  console.log("Fetching API Keys")
+async function fetchAPIKeys(fetchRequestId = ++latestFetchRequestId) {
+  isLoadingKeys.value = true
   try {
     const token = await useGetToken()
     const apiKeysUrl = `${siteConfig.apiUrl}/token?api_key=${token}`
-    const result = await useSendXhr(apiKeysUrl)
-    
-    isLoadingKeys.value = false
-    apiKeys.value = result
+    const fetchedKeys = await useSendXhr(apiKeysUrl)
+    if (fetchRequestId !== latestFetchRequestId) return
+
+    apiKeys.value = Array.isArray(fetchedKeys) ? fetchedKeys : []
   } catch (error) {
+    if (fetchRequestId !== latestFetchRequestId) return
     console.error('Failed to fetch API keys:', error)
-    isLoadingKeys.value = false
     apiKeys.value = []
+  } finally {
+    if (fetchRequestId === latestFetchRequestId) {
+      isLoadingKeys.value = false
+    }
   }
 }
 
@@ -70,10 +78,11 @@ function closeCreateAPIKeyDialog() {
   showCreateAPIKeyDialog.value = false
 }
 
-function onCreateAPIKey(createdKey) {
+function onCreateAPIKey({ apiKey: createdKey }) {
   showCreateAPIKeyDialog.value = false
-  apiKey.value = createdKey.apiKey
-  apiKeys.value.push(createdKey.apiKey);
+  apiKey.value = createdKey
+  const { secret, ...createdKeyWithoutSecret } = createdKey
+  apiKeys.value.push(createdKeyWithoutSecret)
   showAPIKeyDetailsDialog.value = true
 }
 
@@ -82,12 +91,10 @@ function closeAPIKeyDetailsDialog() {
   showAPIKeyDetailsDialog.value = false
 }
 
-function onDeleteAPIKey(deletedKey) {
+function onDeleteAPIKey({ apiKey: deletedKey }) {
   showDeleteAPIKeyDialog.value = false
   apiKey.value = {}
-  const index = apiKeys.value.findIndex((item) => item.key === deletedKey.key);
-  apiKeys.value.splice(index, 1);
-
+  apiKeys.value = apiKeys.value.filter((existingKey) => existingKey.key !== deletedKey.key)
 }
 
 function openDeleteDialog(key) {
@@ -97,15 +104,19 @@ function openDeleteDialog(key) {
 
 function closeDeleteAPIKeyDialog() {
   showDeleteAPIKeyDialog.value = false
+  apiKey.value = {}
 }
 
-onMounted(() => {
-  // Initialize with current organization if available
-  if (profile.value?.preferredOrganization) {
-    selectedWorkspace.value = profile.value.preferredOrganization
-    fetchAPIKeys()
-  }
-})
+watch(
+  () => profile.value?.preferredOrganization,
+  (preferredOrgId) => {
+    if (preferredOrgId && !selectedWorkspace.value) {
+      selectedWorkspace.value = preferredOrgId
+      fetchAPIKeys()
+    }
+  },
+  { immediate: true }
+)
 
 </script>
 
@@ -148,22 +159,29 @@ onMounted(() => {
             <h3>
             </h3>
             <div
-              v-for="apiKey in apiKeys"
-              :key="apiKey.key"
+              v-for="keyItem in apiKeys"
+              :key="keyItem.key"
               class="api-key-item"
             >
               <div>
-                {{ apiKey.name }}
+                {{ keyItem.name }}
               </div>
               <div>
                 <button
-                  @click="openDeleteDialog( apiKey)"
+                  type="button"
+                  :aria-label="`Delete API key ${keyItem.name}`"
+                  @click="openDeleteDialog(keyItem)"
                 >
                   <IconRemove :height="10" :width="10" color="black" />
                 </button>
               </div>
-
             </div>
+            <p
+              v-if="!isLoadingKeys && selectedWorkspace && apiKeys.length === 0"
+              class="empty-state"
+            >
+              No API keys for this workspace.
+            </p>
           </div>
 
 
