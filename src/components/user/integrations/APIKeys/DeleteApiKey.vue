@@ -3,10 +3,9 @@ import { ref } from 'vue'
 import { useGetToken } from '@/composables/useGetToken'
 import { useSendXhr, useHandleXhrError } from '@/mixins/request/request_composable'
 import * as siteConfig from '@/site-config/site.json'
-import BfDialogHeader from '@/components/shared/bf-dialog-header/BfDialogHeader.vue'
 import BfButton from '@/components/shared/bf-button/BfButton.vue'
 
-const emit = defineEmits(['close','api-key-deleted'])
+const emit = defineEmits(['close', 'api-key-deleted'])
 const props = defineProps({
   apiKey: {
     type: Object,
@@ -46,40 +45,74 @@ function closeDialog() {
 </script>
 
 <template>
-    <el-dialog
-      class="dark-header"
-      :modelValue="dialogVisible"
-      :show-close="false"
-      @close="closeDialog"
-    >
-      <template #header="{ close, titleId, titleClass }">
-        <bf-dialog-header title="Confirm Removal" @close="closeDialog"/>
-      </template>
+  <el-dialog
+    :model-value="dialogVisible"
+    title="Delete API key?"
+    width="480px"
+    append-to-body
+    class="delete-api-key-dialog"
+    @close="closeDialog"
+  >
+    <div class="dialog-body">
+      <p class="dialog-text">
+        Scripts and tools using <strong>{{ apiKey.name }}</strong> will no longer be able
+        to access this workspace. This can't be undone.
+      </p>
+      <code class="key-value">{{ apiKey.key }}</code>
+    </div>
 
-      <p>Are you sure you want to delete the following API key:</p>
-
-      <p>Name: <b>{{ apiKey.name }}?</b></p>
-
-      <p> Key: {{apiKey.key}}</p>
-      <template #footer>
-        <div class="dialog-simple-buttons">
-          <bf-button
-            class="secondary"
-            @click="closeDialog"
-          >
-            Cancel
-          </bf-button>
-          <bf-button
-            class="red"
-            :processing="isDeleting"
-            @click="sendRequest"
-          >
-            Confirm
-          </bf-button>
-        </div>
-      </template>
-
-
-    </el-dialog>
+    <template #footer>
+      <div class="dialog-footer">
+        <bf-button
+          class="secondary"
+          @click="closeDialog"
+        >
+          Cancel
+        </bf-button>
+        <bf-button
+          class="red"
+          :processing="isDeleting"
+          :disabled="isDeleting"
+          @click="sendRequest"
+        >
+          Delete key
+        </bf-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
+<style scoped lang="scss">
+@use '../../../../styles/theme';
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialog-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: theme.$gray_6;
+}
+
+.key-value {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid theme.$gray_2;
+  border-radius: 4px;
+  background: theme.$gray_1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: theme.$gray_5;
+  word-break: break-all;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+</style>

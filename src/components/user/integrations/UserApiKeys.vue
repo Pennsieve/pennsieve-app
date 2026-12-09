@@ -234,7 +234,6 @@ watch(
 
 <style scoped lang="scss">
 @use '../../../styles/_theme.scss';
-@use '../../../styles/element/dialog';
 
 .api-keys-container {
   max-width: 720px;
