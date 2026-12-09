@@ -18,9 +18,10 @@ async function buildApiUrl(pathWithoutQuery) {
  * @returns {Promise<object>} the updated user profile
  */
 export async function switchActiveOrganization(organizationId) {
-  const url = await buildApiUrl(
-    `/session/switch-organization?organization_id=${encodeURIComponent(organizationId)}`
-  )
+  // Node IDs (N:organization:<uuid>) are sent raw, as before the service
+  // refactor: ':' is valid in a query string, and the encoded form (%3A)
+  // got a 404 from api.pennsieve.net
+  const url = await buildApiUrl(`/session/switch-organization?organization_id=${organizationId}`)
   return useSendXhr(url, { method: 'PUT' })
 }
 
