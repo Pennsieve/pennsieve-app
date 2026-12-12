@@ -2,7 +2,9 @@
   <div class="palette-annotations">
     <div class="annotations-heading">
       <div class="controls">
+        <!-- Timeseries annotations are view-only, so new layers are slide-only -->
         <el-tooltip
+          v-if="!isTimeseriesViewer"
           placement="top"
           content="Hide all channels"
           :popper-options="{ boundariesElement: 'window' }"
