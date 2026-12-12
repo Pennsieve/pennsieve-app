@@ -26,8 +26,8 @@
             @click="toggleAllGroupsVisibility"
           >
             <IconEyeball
-              :height="18"
-              :width="18"
+              :height="16"
+              :width="16"
             />
           </button>
         </el-tooltip>
@@ -40,9 +40,7 @@
         :ref="`accordion-${layer.id}`"
         :key="layer.id"
         :title="layer.name"
-        :window-height="windowHeight"
         :selected="layer.selected"
-        :nr-layers="viewerAnnotations.length"
         icon="blackfynn:chevron-down-small"
         :border-color="layer.hexColor"
         :layer-id="layer.id"
@@ -246,7 +244,9 @@ export default {
   flex-shrink: 0;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px 0 15px;
+  padding: 0 8px 0 15px;
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 .heading-title {
@@ -282,6 +282,8 @@ export default {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  // Reserve scrollbar space so rows don't shift when it appears
+  scrollbar-gutter: stable;
   position: relative;
 }
 </style>

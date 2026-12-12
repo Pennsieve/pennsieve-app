@@ -1,7 +1,5 @@
 <template>
-  <div
-    :class="{ accordion: true, 'selected': selected }"
-    :style="{maxHeight:`${annotationHeight}`}">
+  <div :class="{ accordion: true, 'selected': selected }">
     <div class="accordion-trigger">
       <a
         href="#openAccordion"
@@ -37,21 +35,11 @@ export default {
   name: 'Accordion',
   components: {IconArrowUp},
   props: {
-    nrLayers: {
-      type: Number,
-      default: function () {
-        return 1
-      }
-    },
     layerId: Number,
     icon: String,
     borderColor: String,
     title: String,
     selected: Boolean,
-    windowHeight: {
-      type: Number,
-      default: 0
-    },
     defaultOpen: {
       type: Boolean,
       default: false
@@ -74,9 +62,6 @@ export default {
     },
     iconDir: function() {
       return this.open ? 'down' : 'right'
-    },
-    annotationHeight: function() {
-      return this.windowHeight - (this.nrLayers - 1)*35 + "px"
     }
   },
 
@@ -105,8 +90,7 @@ export default {
     font-size: 12px;
     text-decoration: none;
     white-space: nowrap;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
 
     &.selected {
       background: theme.$purple_tint;
