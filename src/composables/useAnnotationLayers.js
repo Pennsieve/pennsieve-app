@@ -119,10 +119,12 @@ export function useAnnotationLayers() {
         // Use library's annotations from viewerControls
         const annotations = viewerControls.annotations?.value || []
         const layer = annotations.find(l => l.id === layerId)
+        const isCurrentlyVisible = layer?.visible !== false
 
-        if (layer) {
-            layer.visible = visible
-            viewerControls.triggerRerender('layer-visibility')
+        // `annotations` is readonly, so visibility must go through the library's
+        // toggle. Only toggle when the state differs, so "show/hide all" is idempotent.
+        if (layer && isCurrentlyVisible !== visible) {
+            viewerControls.toggleLayerVisibility(layerId)
         }
     }
 
