@@ -56,7 +56,6 @@
             :layer="layer"
             :orig-label="layer.name"
             :can-crud-annotation="getPermission('editor')"
-            @visibility-changed="onLayerVisibilityChanged"
           />
         </template>
 
@@ -140,12 +139,6 @@ export default {
     return {
       viewerControls,
       viewerAnnotations
-    }
-  },
-
-  data: function() {
-    return {
-      allVisible: true
     }
   },
 
@@ -267,30 +260,10 @@ export default {
       return layers
     },
 
-    /**
-     * Handle layer visibility changes
-     * @param {Object} payload - {layerId, visible}
-     */
-    onLayerVisibilityChanged: function(payload) {
-      EventBus.$emit('active-viewer-action', {
-        method: 'renderCanvas',
-        payload: null
-      })
-
-      this.updateAllVisibleState()
-    },
-
-    updateAllVisibleState: function() {
-      const hiddenLayers = this.viewerAnnotations.filter(layer => layer.visible === false)
-      this.allVisible = hiddenLayers.length === 0
-    },
-
     toggleAllGroupsVisibility: function() {
       const hiddenLayers = this.viewerAnnotations.filter(layer => layer.visible === false)
       const totalLayers = this.viewerAnnotations.length
       const shouldShowAll = hiddenLayers.length === totalLayers
-
-      this.allVisible = shouldShowAll
 
       const groups = this.$refs.annotationGroup
       if (groups && groups.length > 0) {
@@ -300,11 +273,6 @@ export default {
           }
         })
       }
-
-      EventBus.$emit('active-viewer-action', {
-        method: 'renderCanvas',
-        payload: null
-      })
     },
 
     /**

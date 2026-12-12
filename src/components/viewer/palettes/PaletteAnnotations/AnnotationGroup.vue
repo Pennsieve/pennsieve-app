@@ -78,20 +78,10 @@ export default {
 
       const newVisibility = !(this.layer.visible === false ? false : true)
       this.updateLayerVisibility(this.layer.id, newVisibility)
-
-      this.$emit('visibility-changed', {
-        layerId: this.layer.id,
-        visible: newVisibility
-      })
     },
 
     toggleLayer: function(visible) {
       this.updateLayerVisibility(this.layer.id, visible)
-
-      this.$emit('visibility-changed', {
-        layerId: this.layer.id,
-        visible: visible
-      })
     }
   }
 }
