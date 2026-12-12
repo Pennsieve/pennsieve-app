@@ -75,7 +75,6 @@
                 :layer-id="layer.id"
                 :annotation="annotation"
                 :can-crud-annotation="getPermission('editor')"
-                @click="onAnnTap(annotation)"
               />
             </template>
           </div>
@@ -96,8 +95,6 @@ import {
 } from 'ramda'
 
 import EventBus from '../../../../utils/event-bus'
-import Sorter from '../../../../mixins/sorter'
-import ImportHref from '../../../../mixins/import-href'
 
 import Accordion from '../../../shared/Accordion/Accordion.vue'
 import AnnotationGroup from './AnnotationGroup.vue'
@@ -126,11 +123,6 @@ export default {
     }
   },
 
-  mixins: [
-    Sorter,
-    ImportHref
-  ],
-
   setup() {
     // Setup viewer controls (new 1.1.0 API)
     const viewerControls = useViewerInstance()
@@ -148,37 +140,12 @@ export default {
     ...mapState('viewerModule', ['activeViewer', 'activeAnnotation']),
 
     /**
-     * Compute sorted layers and annotations
-     * @returns {Array}
-     */
-    sortedLayers: function() {
-      const layers = this.viewerAnnotations
-
-      return this.isTimeseriesViewer ?
-        this.setLayerSort(layers, 'start', 'start') :
-        this.setLayerSort(layers, 'name', 'updatedAt')
-    },
-
-    /**
      * Compute if the active viewer is a timeseries viewer
      * @returns {Boolean}
      */
     isTimeseriesViewer: function() {
       return pathEq(['content', 'packageType'], 'TimeSeries', this.activeViewer)
-    },
-
-    /**
-     * Compute if the package has layers
-     * @returns {Boolean}
-     */
-    hasLayers: function() {
-      return this.viewerAnnotations.length > 0
     }
-  },
-
-  mounted: function() {
-    // bf-annotation
-    // this.importHref('/web-components/src/components/blackfynn/palettes/annotations/bf-annotation.html')
   },
 
   watch: {
@@ -228,36 +195,6 @@ export default {
           }
         })
       }
-    },
-
-    /**
-     * Callback for annotation click
-     * Select the annotation in the viewer
-     * @param {Object} annotation
-     */
-    onAnnTap: function(annotation) {
-      const annStart = propOr(null, 'start', annotation)
-      EventBus.$emit('active-viewer-action', {
-        method: 'onAnnotationSelect',
-        payload: annStart
-      })
-    },
-
-    /**
-     * Set layer and annotation sort
-     * @param {Array} list
-     * @param {String} sortLayerPath
-     * @param {String} sortAnnotationsPath
-     * @returns {Array}
-     */
-    setLayerSort: function(list, sortLayerPath, sortAnnotationsPath) {
-      let layers = this.returnSort(sortLayerPath, list, 'desc')
-      layers.map(layer => {
-        const sortedAnnotations = this.returnSort(sortAnnotationsPath, layer.annotations, 'desc')
-        return layer.annotations = sortedAnnotations
-      })
-
-      return layers
     },
 
     toggleAllGroupsVisibility: function() {

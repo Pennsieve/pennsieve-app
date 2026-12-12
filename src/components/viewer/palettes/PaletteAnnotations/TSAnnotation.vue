@@ -108,19 +108,11 @@ export default {
       })
     },
 
-    deleteAnnotation: function(evt) {
-      const forceDelete = evt.metaKey
-      if (forceDelete) {
-        EventBus.$emit('active-viewer-action', {
-          method: 'deleteAnnotation',
-          payload: this.annotation
-        })
-      } else {
-        EventBus.$emit('active-viewer-action', {
-          method: 'confirmDeleteAnnotation',
-          payload: this.annotation
-        })
-      }
+    deleteAnnotation: function() {
+      EventBus.$emit('active-viewer-action', {
+        method: 'confirmDeleteAnnotation',
+        payload: this.annotation
+      })
     },
 
     getUTCDateString: function(d) {
