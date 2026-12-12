@@ -105,7 +105,8 @@ export default {
     font-size: 12px;
     text-decoration: none;
     white-space: nowrap;
-    overflow: scroll;
+    overflow-x: hidden;
+    overflow-y: auto;
 
     &.selected {
       background: theme.$purple_tint;
@@ -130,6 +131,7 @@ export default {
     display: flex;
     flex: 1;
     height: 34px;
+    min-width: 0;
     padding-left: 10px;
     text-decoration: none;
   }
@@ -138,7 +140,8 @@ export default {
     font-weight: 500;
     line-height: 17px;
     margin: 0;
-
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .selected {
       color: theme.$purple_1

@@ -1,35 +1,33 @@
 <template>
   <div class="palette-annotations">
     <div class="annotations-heading">
-      <div class="controls">
+      <h2 class="heading-title">Layers</h2>
+      <div class="heading-actions">
         <!-- Timeseries annotations are view-only, so new layers are slide-only -->
-        <el-tooltip
+        <bf-button
           v-if="!isTimeseriesViewer"
-          placement="top"
-          content="Hide all channels"
-          :popper-options="{ boundariesElement: 'window' }"
-          :show-after="300"
+          class="new-layer-btn"
+          @click="createLayer"
         >
-          <bf-button @click="createLayer">
-            <IconPlus
-              :height="12"
-              :width="12"
-            />
-            New Layer
-          </bf-button>
-        </el-tooltip>
-      </div>
-      <div class="visibility">
+          <IconPlus
+            :height="12"
+            :width="12"
+          />
+          New Layer
+        </bf-button>
         <el-tooltip
           placement="top"
-          content="Hide all annotations"
+          content="Show / hide all layers"
           :popper-options="{ boundariesElement: 'window' }"
           :show-after="300"
         >
-          <button @click="toggleAllGroupsVisibility">
+          <button
+            class="toggle-all-btn"
+            @click="toggleAllGroupsVisibility"
+          >
             <IconEyeball
-              :height="20"
-              :width="20"
+              :height="18"
+              :width="18"
             />
           </button>
         </el-tooltip>
@@ -240,64 +238,50 @@ export default {
   height: 100%;
 }
 
-h3 {
-  margin: 15px 0;
-}
-
 .annotations-heading {
   align-items: center;
-  background: theme.$purple_0_7;
+  background: theme.$white;
   border-bottom: solid 1px theme.$gray_2;
   display: flex;
-  overflow: hidden;
-  padding: 8px;
-
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 15px;
 }
 
-.controls {
+.heading-title {
+  color: theme.$gray_6;
   flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
 }
 
-.controls .inner {
-  width: 100px;
+.heading-actions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
 }
 
-.controls .inner:hover {
-  cursor: pointer;
-}
+.toggle-all-btn {
+  align-items: center;
+  border-radius: 4px;
+  color: theme.$gray_5;
+  display: flex;
+  justify-content: center;
+  padding: 4px;
 
-.visibility {
-}
-
-.annotation-control {
-  height: 20px;
-  width: 20px;
-  transition: color .15s linear;
-}
-
-.annotation-control:hover {
-  cursor: pointer;
+  &:hover, &:focus {
+    background: theme.$gray_0;
+    color: theme.$app-primary-color;
+  }
 }
 
 #annotationWrap {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   position: relative;
-}
-
-[slot="title"] {
-  flex: 1;
-  height: 100%;
-}
-
-iron-icon {
-  color: #9B9B9B;
-}
-iron-icon:hover, iron-icon[focused] {
-  color: theme.$app-primary-color
-}
-.all-hidden {
-  color: #DADADA;
 }
 </style>
