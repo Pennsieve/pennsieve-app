@@ -74,17 +74,19 @@
 
         <template #items>
           <div >
-            <template v-for="annotation in layer.annotations.filter(ann => ann.layer_id === layer.id)">
+            <template
+              v-for="annotation in layer.annotations.filter(ann => ann.layer_id === layer.id)"
+              :key="annotation.id"
+            >
               <ts-annotation
                 v-if="isTimeseriesViewer"
                 :ref="`ann-${annotation.id}`"
-                :key="annotation.id"
                 :annotation="annotation"
+                :can-delete="canDeleteFromLayer(layer)"
               />
               <image-annotation
                 v-else
                 :id="`ann-${annotation.id}`"
-                :key="annotation.id"
                 :layer-id="layer.id"
                 :annotation="annotation"
                 :can-crud-annotation="getPermission('editor')"
@@ -172,6 +174,18 @@ export default {
   },
 
   methods: {
+    /**
+     * Whether the current user can delete annotations in this layer.
+     * Layers read from the recording bundle (ids prefixed `bundle:`) are read-only
+     * in ts-viewer, and only editors can delete from API layers.
+     * @param {Object} layer
+     * @returns {Boolean}
+     */
+    canDeleteFromLayer: function(layer) {
+      const isBundleLayer = String(layer.id).startsWith('bundle:')
+      return !isBundleLayer && this.getPermission('editor')
+    },
+
     onLayerSelected: function(layer_id) {
       // Fold all layers except selected one.
       for (let [key, value] of Object.entries(this.$refs)) {

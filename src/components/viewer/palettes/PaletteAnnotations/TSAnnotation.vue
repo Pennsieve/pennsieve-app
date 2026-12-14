@@ -27,6 +27,7 @@
 <!--        </button>-->
 <!--      </el-tooltip>-->
       <el-tooltip
+        v-if="canDelete"
         placement="top"
         content="Delete"
         :show-after="300"
@@ -69,6 +70,11 @@ export default {
       default: function() {
         return {}
       }
+    },
+    // False for read-only (bundle) layers and users without edit permission
+    canDelete: {
+      type: Boolean,
+      default: false
     }
   },
 
