@@ -221,10 +221,6 @@ export default {
       type: Boolean,
       default: false
     },
-    searchAllDataMenu: {
-      type: Boolean,
-      default: false
-    },
     isRenaming: {
       type: Boolean,
       default: false
@@ -460,9 +456,6 @@ export default {
 
 
   methods: {
-    ...mapActions([
-       'updateSearchModalVisible'
-    ]),
     ...mapActions('filesModule', [
        'openOffice365File'
     ]),
@@ -541,9 +534,6 @@ export default {
      * Open viewer
      */
     openViewer: function() {
-      if (this.searchAllDataMenu){
-        this.updateSearchModalVisible(false)
-      }
       const fileId = pathOr('', ['content', 'nodeId'], this.file)
 
       if (fileId) {

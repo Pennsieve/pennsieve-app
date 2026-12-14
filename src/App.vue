@@ -195,7 +195,6 @@ export default {
       "primaryNavOpen",
       "secondaryNavOpen",
       "environment",
-      "searchModalVisible",
       "isSwitchingOrganization",
     ]),
     ...mapGetters([

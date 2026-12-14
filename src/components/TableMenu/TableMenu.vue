@@ -77,7 +77,7 @@
 
 <script>
 import { isFeatureEnabled } from "@/utils/features";
-import { mapGetters, mapState, mapActions } from "vuex";
+import { mapGetters, mapState } from "vuex";
 import { pathOr, propOr } from "ramda";
 
 import EventBus from "../../utils/event-bus";
@@ -235,7 +235,6 @@ export default {
   },
 
   methods: {
-    ...mapActions(["updateSearchModalVisible"]),
     /**
      * Emit Office 365 modal event
      */
@@ -299,106 +298,6 @@ export default {
     copyUrl: function () {
       this.$emit("copy-url", this.selection[0] || []);
     },
-
-    /**
-     * Navigate to file
-     * @param {String} id
-     */
-    // navigateToFile: function(id) {
-    //   this.$router.push({ name: 'collection-files', params: { fileId: id } })
-    //   this.updateSearchModalVisible(false)
-    // },
-
-    // /**
-    //  * Navigate to dataset route
-    //  */
-    // navigateToDatasetFiles: function() {
-    //   const datasetId = pathOr('', ['content', 'datasetNodeId'], this.file)
-    //   this.$router.push({
-    //     name: 'dataset-files',
-    //     params: { datasetId: datasetId }
-    //   })
-    //   this.updateSearchModalVisible(false)
-    // },
-
-    // /**
-    //  * Navigate to records details route
-    //  */
-    // navigateToRecord: function() {
-    //   const recordId = propOr('', 'recordId', this.file)
-    //   const datasetId = propOr('', 'datasetId', this.file)
-    //   const modelId = propOr('', 'modelId', this.file)
-    //
-    //   this.$router.push({
-    //     name: 'metadata-record',
-    //     params: {
-    //       instanceId: recordId,
-    //       conceptId: modelId,
-    //       datasetId: datasetId
-    //     }
-    //   })
-    //   this.updateSearchModalVisible(false)
-    // },
-
-    /**
-     * Navigate to records list route
-     */
-    // showRecordList: function() {
-    //   const datasetId = propOr('', 'datasetId', this.file)
-    //   const modelId = propOr('', 'modelId', this.file)
-    //
-    //   this.$router.push({
-    //     name: 'model-details',
-    //     params: {
-    //       datasetId: datasetId,
-    //       conceptId: modelId
-    //     }
-    //   })
-    //   this.updateSearchModalVisible(false)
-    // },
-
-    // /**
-    //  * Open File Details
-    //  */
-    // openDetails: function() {
-    //   const datasetId = pathOr('', ['content', 'datasetNodeId'], this.file)
-    //
-    //   const fileId = pathOr('', ['content', 'nodeId'], this.file)
-    //
-    //   if (fileId === '') {
-    //     return
-    //   }
-    //
-    //   if (this.packageType === 'Collection') {
-    //     this.navigateToFile(fileId)
-    //   } else {
-    //     this.$router.push({
-    //       name: 'file-record',
-    //       params: {
-    //         instanceId: fileId,
-    //         datasetId: datasetId,
-    //         conceptId: conceptId
-    //       }
-    //     })
-    //   }
-    //
-    //   this.updateSearchModalVisible(false)
-    // },
-
-    // /**
-    //  * Show in Folder
-    //  * @param {Object} file
-    //  */
-    // showInFolder: function() {
-    //
-    //   const fileId = pathOr('', ['content', 'id'], this.file)
-    //   if (this.packageType === 'Collection') {
-    //     this.navigateToFile(fileId)
-    //   } else {
-    //     this.navigateToDatasetFiles()
-    //   }
-    //
-    // }
   },
 };
 </script>
