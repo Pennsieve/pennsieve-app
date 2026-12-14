@@ -104,8 +104,10 @@ export default {
   border-left: 1px solid theme.$gray_2;
   height: 100%;
   flex-direction: column;
-  width: 100%;
-  max-width: 354px;
+  // Fixed width so palette content (e.g. an expanded layer) can't resize the panel
+  flex: 0 0 354px;
+  width: 354px;
+  min-width: 0;
   display: flex;
   position: relative;
   z-index: 10;

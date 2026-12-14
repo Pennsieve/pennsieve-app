@@ -5,7 +5,10 @@
       :content="layer.visible === false ? 'Show' : 'Hide'"
       :show-after="300"
     >
-      <button @click="onToggleVisibility">
+      <button
+        class="visibility-btn"
+        @click="onToggleVisibility"
+      >
         <IconEyeball
           :height="16"
           :width="16"
@@ -78,20 +81,10 @@ export default {
 
       const newVisibility = !(this.layer.visible === false ? false : true)
       this.updateLayerVisibility(this.layer.id, newVisibility)
-
-      this.$emit('visibility-changed', {
-        layerId: this.layer.id,
-        visible: newVisibility
-      })
     },
 
     toggleLayer: function(visible) {
       this.updateLayerVisibility(this.layer.id, visible)
-
-      this.$emit('visibility-changed', {
-        layerId: this.layer.id,
-        visible: visible
-      })
     }
   }
 }
@@ -102,6 +95,20 @@ export default {
 
 .controls-icons {
   padding-right: 8px;
+}
+
+.visibility-btn {
+  align-items: center;
+  border-radius: 4px;
+  color: theme.$gray_5;
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+
+  &:hover, &:focus {
+    background: theme.$gray_0;
+    color: theme.$app-primary-color;
+  }
 }
 
 // Add visual indication for hidden layers

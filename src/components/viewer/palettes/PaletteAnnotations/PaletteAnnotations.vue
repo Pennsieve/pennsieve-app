@@ -1,33 +1,48 @@
 <template>
   <div class="palette-annotations">
     <div class="annotations-heading">
-      <div class="controls">
+      <div class="heading-title-wrap">
+        <h2 class="heading-title">Layers</h2>
         <el-tooltip
-          placement="top"
-          content="Hide all channels"
-          :popper-options="{ boundariesElement: 'window' }"
-          :show-after="300"
+          v-if="isTimeseriesViewer"
+          placement="bottom-start"
+          popper-class="layers-info-tooltip"
+          content="Select a layer to step through its annotations using the Previous / Next Annotation buttons in the toolbar below."
         >
-          <bf-button @click="createLayer">
-            <IconPlus
-              :height="12"
-              :width="12"
-            />
-            New Layer
-          </bf-button>
+          <el-icon
+            class="info-icon"
+            :size="15"
+          >
+            <InfoFilled />
+          </el-icon>
         </el-tooltip>
       </div>
-      <div class="visibility">
+      <div class="heading-actions">
+        <!-- Timeseries annotations are view-only, so new layers are slide-only -->
+        <bf-button
+          v-if="!isTimeseriesViewer"
+          class="new-layer-btn"
+          @click="createLayer"
+        >
+          <IconPlus
+            :height="12"
+            :width="12"
+          />
+          New Layer
+        </bf-button>
         <el-tooltip
           placement="top"
-          content="Hide all annotations"
+          content="Show / hide all layers"
           :popper-options="{ boundariesElement: 'window' }"
           :show-after="300"
         >
-          <button @click="toggleAllGroupsVisibility">
+          <button
+            class="toggle-all-btn"
+            @click="toggleAllGroupsVisibility"
+          >
             <IconEyeball
-              :height="20"
-              :width="20"
+              :height="16"
+              :width="16"
             />
           </button>
         </el-tooltip>
@@ -40,9 +55,7 @@
         :ref="`accordion-${layer.id}`"
         :key="layer.id"
         :title="layer.name"
-        :window-height="windowHeight"
         :selected="layer.selected"
-        :nr-layers="viewerAnnotations.length"
         icon="blackfynn:chevron-down-small"
         :border-color="layer.hexColor"
         :layer-id="layer.id"
@@ -56,27 +69,27 @@
             :layer="layer"
             :orig-label="layer.name"
             :can-crud-annotation="getPermission('editor')"
-            @visibility-changed="onLayerVisibilityChanged"
           />
         </template>
 
         <template #items>
           <div >
-            <template v-for="annotation in layer.annotations.filter(ann => ann.layer_id === layer.id)">
+            <template
+              v-for="annotation in layer.annotations.filter(ann => ann.layer_id === layer.id)"
+              :key="annotation.id"
+            >
               <ts-annotation
                 v-if="isTimeseriesViewer"
                 :ref="`ann-${annotation.id}`"
-                :key="annotation.id"
                 :annotation="annotation"
+                :can-delete="canDeleteFromLayer(layer)"
               />
               <image-annotation
                 v-else
                 :id="`ann-${annotation.id}`"
-                :key="annotation.id"
                 :layer-id="layer.id"
                 :annotation="annotation"
                 :can-crud-annotation="getPermission('editor')"
-                @click="onAnnTap(annotation)"
               />
             </template>
           </div>
@@ -97,14 +110,13 @@ import {
 } from 'ramda'
 
 import EventBus from '../../../../utils/event-bus'
-import Sorter from '../../../../mixins/sorter'
-import ImportHref from '../../../../mixins/import-href'
 
 import Accordion from '../../../shared/Accordion/Accordion.vue'
 import AnnotationGroup from './AnnotationGroup.vue'
 import TsAnnotation from './TSAnnotation.vue'
 import IconPlus from "../../../icons/IconPlus.vue"
 import IconEyeball from "../../../icons/IconEyeball.vue"
+import { InfoFilled } from "@element-plus/icons-vue"
 import ImageAnnotation from "./ImageAnnotation.vue"
 import BfButton from "@/components/shared/bf-button/BfButton.vue";
 
@@ -114,6 +126,7 @@ export default {
   components: {
     BfButton,
     IconEyeball,
+    InfoFilled,
     IconPlus,
     Accordion,
     AnnotationGroup,
@@ -127,11 +140,6 @@ export default {
     }
   },
 
-  mixins: [
-    Sorter,
-    ImportHref
-  ],
-
   setup() {
     // Setup viewer controls (new 1.1.0 API)
     const viewerControls = useViewerInstance()
@@ -143,28 +151,10 @@ export default {
     }
   },
 
-  data: function() {
-    return {
-      allVisible: true
-    }
-  },
-
   computed: {
     ...mapGetters(['getPermission']),
     // Keep Vuex for activeViewer and activeAnnotation if not yet migrated
     ...mapState('viewerModule', ['activeViewer', 'activeAnnotation']),
-
-    /**
-     * Compute sorted layers and annotations
-     * @returns {Array}
-     */
-    sortedLayers: function() {
-      const layers = this.viewerAnnotations
-
-      return this.isTimeseriesViewer ?
-        this.setLayerSort(layers, 'start', 'start') :
-        this.setLayerSort(layers, 'name', 'updatedAt')
-    },
 
     /**
      * Compute if the active viewer is a timeseries viewer
@@ -172,20 +162,7 @@ export default {
      */
     isTimeseriesViewer: function() {
       return pathEq(['content', 'packageType'], 'TimeSeries', this.activeViewer)
-    },
-
-    /**
-     * Compute if the package has layers
-     * @returns {Boolean}
-     */
-    hasLayers: function() {
-      return this.viewerAnnotations.length > 0
     }
-  },
-
-  mounted: function() {
-    // bf-annotation
-    // this.importHref('/web-components/src/components/blackfynn/palettes/annotations/bf-annotation.html')
   },
 
   watch: {
@@ -197,6 +174,18 @@ export default {
   },
 
   methods: {
+    /**
+     * Whether the current user can delete annotations in this layer.
+     * Layers read from the recording bundle (ids prefixed `bundle:`) are read-only
+     * in ts-viewer, and only editors can delete from API layers.
+     * @param {Object} layer
+     * @returns {Boolean}
+     */
+    canDeleteFromLayer: function(layer) {
+      const isBundleLayer = String(layer.id).startsWith('bundle:')
+      return !isBundleLayer && this.getPermission('editor')
+    },
+
     onLayerSelected: function(layer_id) {
       // Fold all layers except selected one.
       for (let [key, value] of Object.entries(this.$refs)) {
@@ -237,60 +226,10 @@ export default {
       }
     },
 
-    /**
-     * Callback for annotation click
-     * Select the annotation in the viewer
-     * @param {Object} annotation
-     */
-    onAnnTap: function(annotation) {
-      const annStart = propOr(null, 'start', annotation)
-      EventBus.$emit('active-viewer-action', {
-        method: 'onAnnotationSelect',
-        payload: annStart
-      })
-    },
-
-    /**
-     * Set layer and annotation sort
-     * @param {Array} list
-     * @param {String} sortLayerPath
-     * @param {String} sortAnnotationsPath
-     * @returns {Array}
-     */
-    setLayerSort: function(list, sortLayerPath, sortAnnotationsPath) {
-      let layers = this.returnSort(sortLayerPath, list, 'desc')
-      layers.map(layer => {
-        const sortedAnnotations = this.returnSort(sortAnnotationsPath, layer.annotations, 'desc')
-        return layer.annotations = sortedAnnotations
-      })
-
-      return layers
-    },
-
-    /**
-     * Handle layer visibility changes
-     * @param {Object} payload - {layerId, visible}
-     */
-    onLayerVisibilityChanged: function(payload) {
-      EventBus.$emit('active-viewer-action', {
-        method: 'renderCanvas',
-        payload: null
-      })
-
-      this.updateAllVisibleState()
-    },
-
-    updateAllVisibleState: function() {
-      const hiddenLayers = this.viewerAnnotations.filter(layer => layer.visible === false)
-      this.allVisible = hiddenLayers.length === 0
-    },
-
     toggleAllGroupsVisibility: function() {
       const hiddenLayers = this.viewerAnnotations.filter(layer => layer.visible === false)
       const totalLayers = this.viewerAnnotations.length
       const shouldShowAll = hiddenLayers.length === totalLayers
-
-      this.allVisible = shouldShowAll
 
       const groups = this.$refs.annotationGroup
       if (groups && groups.length > 0) {
@@ -300,11 +239,6 @@ export default {
           }
         })
       }
-
-      EventBus.$emit('active-viewer-action', {
-        method: 'renderCanvas',
-        payload: null
-      })
     },
 
     /**
@@ -323,6 +257,13 @@ export default {
 }
 </script>
 
+<style lang="scss">
+.layers-info-tooltip {
+  line-height: 1.4;
+  max-width: 220px;
+}
+</style>
+
 <style lang="scss" scoped>
 @use '../../../../styles/theme';
 
@@ -333,64 +274,69 @@ export default {
   height: 100%;
 }
 
-h3 {
-  margin: 15px 0;
-}
-
 .annotations-heading {
   align-items: center;
-  background: theme.$purple_0_7;
+  background: theme.$white;
   border-bottom: solid 1px theme.$gray_2;
   display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px 0 15px;
   overflow: hidden;
-  padding: 8px;
-
+  scrollbar-gutter: stable;
 }
 
-.controls {
+.heading-title-wrap {
+  align-items: center;
+  display: flex;
   flex: 1;
+  gap: 6px;
 }
 
-.controls .inner {
-  width: 100px;
+.info-icon {
+  color: theme.$gray_4;
+  flex-shrink: 0;
+
+  &:hover {
+    color: theme.$purple_1;
+  }
 }
 
-.controls .inner:hover {
-  cursor: pointer;
+.heading-title {
+  color: theme.$gray_6;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
 }
 
-.visibility {
+.heading-actions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
 }
 
-.annotation-control {
-  height: 20px;
-  width: 20px;
-  transition: color .15s linear;
-}
+.toggle-all-btn {
+  align-items: center;
+  border-radius: 4px;
+  color: theme.$gray_5;
+  display: flex;
+  justify-content: center;
+  padding: 4px;
 
-.annotation-control:hover {
-  cursor: pointer;
+  &:hover, &:focus {
+    background: theme.$gray_0;
+    color: theme.$app-primary-color;
+  }
 }
 
 #annotationWrap {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  // Reserve scrollbar space so rows don't shift when it appears
+  scrollbar-gutter: stable;
   position: relative;
-}
-
-[slot="title"] {
-  flex: 1;
-  height: 100%;
-}
-
-iron-icon {
-  color: #9B9B9B;
-}
-iron-icon:hover, iron-icon[focused] {
-  color: theme.$app-primary-color
-}
-.all-hidden {
-  color: #DADADA;
 }
 </style>

@@ -69,9 +69,9 @@ export default {
         },
         {
           eventName: viewerToolTypes.ANNOTATE,
-          packages: [
-            'TimeSeries'
-          ],
+          // Creating timeseries annotations is not offered yet; existing annotations
+          // are still displayed. Add 'TimeSeries' back here to re-enable annotate mode.
+          packages: [],
           icon: 'icon-dashed-annotation',
           tooltip: 'Annotate'
         },

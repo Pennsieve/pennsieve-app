@@ -1,7 +1,5 @@
 <template>
-  <div
-    :class="{ accordion: true, 'selected': selected }"
-    :style="{maxHeight:`${annotationHeight}`}">
+  <div :class="{ accordion: true, 'selected': selected }">
     <div class="accordion-trigger">
       <a
         href="#openAccordion"
@@ -17,9 +15,14 @@
           :width="10"
         />
 
-        <h3 :class="{selected: selected}">
+        <h3>
           {{ title }}
         </h3>
+        <span
+          v-if="selected"
+          class="active-dot"
+          aria-label="Active"
+        />
       </a>
 
       <slot name="operations" />
@@ -37,21 +40,11 @@ export default {
   name: 'Accordion',
   components: {IconArrowUp},
   props: {
-    nrLayers: {
-      type: Number,
-      default: function () {
-        return 1
-      }
-    },
     layerId: Number,
     icon: String,
     borderColor: String,
     title: String,
     selected: Boolean,
-    windowHeight: {
-      type: Number,
-      default: 0
-    },
     defaultOpen: {
       type: Boolean,
       default: false
@@ -74,9 +67,6 @@ export default {
     },
     iconDir: function() {
       return this.open ? 'down' : 'right'
-    },
-    annotationHeight: function() {
-      return this.windowHeight - (this.nrLayers - 1)*35 + "px"
     }
   },
 
@@ -105,11 +95,7 @@ export default {
     font-size: 12px;
     text-decoration: none;
     white-space: nowrap;
-    overflow: scroll;
-
-    &.selected {
-      background: theme.$purple_tint;
-    }
+    overflow: hidden;
   }
   .accordion-trigger {
     align-items: center;
@@ -130,6 +116,7 @@ export default {
     display: flex;
     flex: 1;
     height: 34px;
+    min-width: 0;
     padding-left: 10px;
     text-decoration: none;
   }
@@ -138,11 +125,17 @@ export default {
     font-weight: 500;
     line-height: 17px;
     margin: 0;
-
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .selected {
-      color: theme.$purple_1
-    }
+  .active-dot {
+    background: theme.$green_1;
+    border-radius: 50%;
+    flex-shrink: 0;
+    height: 8px;
+    margin-left: 8px;
+    width: 8px;
+  }
   bf-annotation-group {
     flex: 0;
     flex-shrink: unset;

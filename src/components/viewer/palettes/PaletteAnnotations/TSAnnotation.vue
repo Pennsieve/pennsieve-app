@@ -27,6 +27,7 @@
 <!--        </button>-->
 <!--      </el-tooltip>-->
       <el-tooltip
+        v-if="canDelete"
         placement="top"
         content="Delete"
         :show-after="300"
@@ -69,6 +70,11 @@ export default {
       default: function() {
         return {}
       }
+    },
+    // False for read-only (bundle) layers and users without edit permission
+    canDelete: {
+      type: Boolean,
+      default: false
     }
   },
 
@@ -108,19 +114,11 @@ export default {
       })
     },
 
-    deleteAnnotation: function(evt) {
-      const forceDelete = evt.metaKey
-      if (forceDelete) {
-        EventBus.$emit('active-viewer-action', {
-          method: 'deleteAnnotation',
-          payload: this.annotation
-        })
-      } else {
-        EventBus.$emit('active-viewer-action', {
-          method: 'confirmDeleteAnnotation',
-          payload: this.annotation
-        })
-      }
+    deleteAnnotation: function() {
+      EventBus.$emit('active-viewer-action', {
+        method: 'confirmDeleteAnnotation',
+        payload: this.annotation
+      })
     },
 
     getUTCDateString: function(d) {
@@ -170,6 +168,7 @@ export default {
   background: theme.$white;
   border-bottom: 1px solid theme.$gray_2;
   box-sizing: border-box;
+  cursor: pointer;
   display: flex;
   padding: 3px 8px 3px 16px;
   color: theme.$purple_2;

@@ -51,7 +51,6 @@
         icon="blackfynn:chevron-down-small"
         :border-color="channelColorMap[channelType]"
         :title="channelType"
-        :window-height="windowHeight"
         :default-open="index === 0"
       >
         <template #items>
@@ -292,9 +291,12 @@ button {
 }
 
 .channel-wrap {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  // Reserve scrollbar space so rows don't shift when it appears
+  scrollbar-gutter: stable;
   position: relative;
 }
 
