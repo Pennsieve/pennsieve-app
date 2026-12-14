@@ -20,7 +20,6 @@
         <template v-if="withinDeleteMenu">
           <li class="mr-24">
             <button
-              v-if="!searchAllDataMenu"
               class="linked btn-selection-action"
               :disabled="datasetLocked"
               @click="$emit('restore')"
@@ -63,10 +62,9 @@
         </li>
         <li>
           <table-menu
-            v-if="getPermission('editor') || searchAllDataMenu"
+            v-if="getPermission('editor')"
             :selection="selection"
             :multiple-selected="multipleSelected"
-            :search-all-data-menu="searchAllDataMenu"
             @delete="$emit('delete')"
             @move="$emit('move')"
             @download-file="onDownloadClick"
@@ -125,14 +123,13 @@
         label="Name"
         min-width="200"
         :resizable="true"
-        :sortable="!isSearchResults"
+        sortable
         :sort-orders="sortOrders"
       >
         <template #header> Name </template>
         <template #default="scope">
           <bf-file-label
             :file="scope.row"
-            :search-all-data-menu="true"
             :is-renaming="renamingFileId === (scope.row.content?.id || scope.row.content?.nodeId)"
             @click-name="onFileLabelClick(scope.row)"
             @rename-submit="(newName) => $emit('rename-submit', scope.row, newName)"
@@ -146,7 +143,7 @@
         label="Kind"
         width="100"
         :resizable="false"
-        :sortable="!isSearchResults"
+        sortable
         :sort-orders="sortOrders"
       >
         <template #header> Kind </template>
@@ -158,7 +155,7 @@
         label="Size"
         width="100"
         :resizable="false"
-        :sortable="!isSearchResults"
+        sortable
         :sort-orders="sortOrders"
       >
         <template #header> Size </template>
@@ -172,7 +169,7 @@
         label="Date Created"
         width="160"
         :resizable="false"
-        :sortable="!isSearchResults"
+        sortable
         :sort-orders="sortOrders"
       >
         <template #header> Date Created </template>
@@ -226,14 +223,6 @@ export default {
       default: () => [],
     },
     multipleSelected: {
-      type: Boolean,
-      default: false,
-    },
-    searchAllDataMenu: {
-      type: Boolean,
-      default: false,
-    },
-    isSearchResults: {
       type: Boolean,
       default: false,
     },
