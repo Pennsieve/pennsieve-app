@@ -162,6 +162,7 @@ export default {
   background: theme.$white;
   border-bottom: 1px solid theme.$gray_2;
   box-sizing: border-box;
+  cursor: pointer;
   display: flex;
   padding: 3px 8px 3px 16px;
   color: theme.$purple_2;

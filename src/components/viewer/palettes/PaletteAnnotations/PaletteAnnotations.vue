@@ -1,7 +1,21 @@
 <template>
   <div class="palette-annotations">
     <div class="annotations-heading">
-      <h2 class="heading-title">Layers</h2>
+      <div class="heading-title-wrap">
+        <h2 class="heading-title">Layers</h2>
+        <el-tooltip
+          v-if="isTimeseriesViewer"
+          placement="bottom-start"
+          popper-class="layers-info-tooltip"
+          content="Select a layer to step through its annotations using the Previous / Next Annotation buttons in the toolbar below."
+        >
+          <IconInfo
+            class="info-icon"
+            :width="14"
+            :height="14"
+          />
+        </el-tooltip>
+      </div>
       <div class="heading-actions">
         <!-- Timeseries annotations are view-only, so new layers are slide-only -->
         <bf-button
@@ -99,6 +113,7 @@ import AnnotationGroup from './AnnotationGroup.vue'
 import TsAnnotation from './TSAnnotation.vue'
 import IconPlus from "../../../icons/IconPlus.vue"
 import IconEyeball from "../../../icons/IconEyeball.vue"
+import IconInfo from "../../../icons/IconInfo.vue"
 import ImageAnnotation from "./ImageAnnotation.vue"
 import BfButton from "@/components/shared/bf-button/BfButton.vue";
 
@@ -108,6 +123,7 @@ export default {
   components: {
     BfButton,
     IconEyeball,
+    IconInfo,
     IconPlus,
     Accordion,
     AnnotationGroup,
@@ -226,6 +242,13 @@ export default {
 }
 </script>
 
+<style lang="scss">
+.layers-info-tooltip {
+  line-height: 1.4;
+  max-width: 220px;
+}
+</style>
+
 <style lang="scss" scoped>
 @use '../../../../styles/theme';
 
@@ -249,9 +272,27 @@ export default {
   scrollbar-gutter: stable;
 }
 
+.heading-title-wrap {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.info-icon {
+  color: theme.$gray_4;
+  flex-shrink: 0;
+  // IconInfo's viewBox is offset by 2 units, so it renders slightly high
+  position: relative;
+  top: 1px;
+
+  &:hover {
+    color: theme.$purple_1;
+  }
+}
+
 .heading-title {
   color: theme.$gray_6;
-  flex: 1;
   font-size: 13px;
   font-weight: 600;
   margin: 0;

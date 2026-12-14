@@ -15,9 +15,14 @@
           :width="10"
         />
 
-        <h3 :class="{selected: selected}">
+        <h3>
           {{ title }}
         </h3>
+        <span
+          v-if="selected"
+          class="active-dot"
+          aria-label="Active"
+        />
       </a>
 
       <slot name="operations" />
@@ -91,10 +96,6 @@ export default {
     text-decoration: none;
     white-space: nowrap;
     overflow: hidden;
-
-    &.selected {
-      background: theme.$purple_tint;
-    }
   }
   .accordion-trigger {
     align-items: center;
@@ -127,9 +128,14 @@ export default {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .selected {
-      color: theme.$purple_1
-    }
+  .active-dot {
+    background: theme.$green_1;
+    border-radius: 50%;
+    flex-shrink: 0;
+    height: 8px;
+    margin-left: 8px;
+    width: 8px;
+  }
   bf-annotation-group {
     flex: 0;
     flex-shrink: unset;

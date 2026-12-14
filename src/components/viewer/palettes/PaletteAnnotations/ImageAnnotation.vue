@@ -123,6 +123,7 @@ export default {
   background: theme.$gray_0;
   border-bottom: 1px solid theme.$gray_2;
   box-sizing: border-box;
+  cursor: pointer;
   display: flex;
   padding: 3px 8px 3px 16px;
   & .selected {
