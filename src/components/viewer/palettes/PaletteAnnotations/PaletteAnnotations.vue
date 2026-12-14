@@ -9,11 +9,12 @@
           popper-class="layers-info-tooltip"
           content="Select a layer to step through its annotations using the Previous / Next Annotation buttons in the toolbar below."
         >
-          <IconInfo
+          <el-icon
             class="info-icon"
-            :width="14"
-            :height="14"
-          />
+            :size="15"
+          >
+            <InfoFilled />
+          </el-icon>
         </el-tooltip>
       </div>
       <div class="heading-actions">
@@ -113,7 +114,7 @@ import AnnotationGroup from './AnnotationGroup.vue'
 import TsAnnotation from './TSAnnotation.vue'
 import IconPlus from "../../../icons/IconPlus.vue"
 import IconEyeball from "../../../icons/IconEyeball.vue"
-import IconInfo from "../../../icons/IconInfo.vue"
+import { InfoFilled } from "@element-plus/icons-vue"
 import ImageAnnotation from "./ImageAnnotation.vue"
 import BfButton from "@/components/shared/bf-button/BfButton.vue";
 
@@ -123,7 +124,7 @@ export default {
   components: {
     BfButton,
     IconEyeball,
-    IconInfo,
+    InfoFilled,
     IconPlus,
     Accordion,
     AnnotationGroup,
@@ -282,9 +283,6 @@ export default {
 .info-icon {
   color: theme.$gray_4;
   flex-shrink: 0;
-  // IconInfo's viewBox is offset by 2 units, so it renders slightly high
-  position: relative;
-  top: 1px;
 
   &:hover {
     color: theme.$purple_1;
