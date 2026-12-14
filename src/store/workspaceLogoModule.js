@@ -68,8 +68,10 @@ export const actions = {
       return logo;
     } catch (err) {
       // A missing logo must never block rendering the workspace chrome, so
-      // this resolves to "no logo" rather than surfacing an error.
-      commit("SET_LOGO", { orgId: organizationId, logo: null });
+      // this resolves to "no logo" rather than surfacing an error. It is not
+      // cached, though: only a 404 means the workspace has no logo. Caching a
+      // transient failure (5xx, network, token) would hide a real logo for the
+      // rest of the session; leaving it uncached lets the next fetch retry.
       return null;
     }
   },
