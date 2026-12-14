@@ -121,9 +121,6 @@ const initialState = () => ({
   environment: site.environment,
   bulkEditingChannels: false,
   orgDatasetStatuses: [],
-  searchModalVisible: false,
-  searchModalSearch: {},
-  shouldCollapsePrimaryNav: false,
   scientificUnits: [],
   profile: {},
   pageNotFound: false,
@@ -161,18 +158,6 @@ export const mutations = {
 
       UPDATE_SCIENTIFIC_UNITS(state, data) {
         state.scientificUnits = data;
-      },
-
-      UPDATE_SEARCH_MODAL_SEARCH(state, data) {
-        state.searchModalSearch = data;
-      },
-
-      UPDATE_SEARCH_MODAL_VISIBLE(state, data) {
-        state.searchModalVisible = data;
-      },
-
-      UPDATE_SHOULD_COLLAPSE_PRIMARY_NAV(state, data) {
-        state.shouldCollapsePrimaryNav = data;
       },
 
 
@@ -223,7 +208,6 @@ export const mutations = {
         state.changelogText = "";
         state.datasetDoi = "";
         state.datasetTemplates = [];
-        state.searchModalVisible = false;
         state.cognitoUser = {};
         state.sessionTimer = null;
         
@@ -665,27 +649,6 @@ export const actions = {
   updatePageNotFound: ({ commit }, evt) => commit("SET_PAGE_NOT_FOUND", evt),
   updateScientificUnits: ({ commit }, evt) =>
       commit("UPDATE_SCIENTIFIC_UNITS", evt),
-  updateSearchModalSearch: ({ commit }, search) => {
-    commit("UPDATE_SEARCH_MODAL_SEARCH", search);
-  },
-
-  updateSearchModalVisible: ({ commit, state }, isSearchModalVisible) => {
-    commit("UPDATE_SEARCH_MODAL_VISIBLE", isSearchModalVisible);
-
-    /*
-     * Determine if the primary navigation should be uncollapsed
-     * when closing the search dialog. If the menu starts collapsed
-     * when the user opens search, do not uncollapsed it when search closes
-     */
-    if (isSearchModalVisible) {
-      const shouldCollapsePrimaryNav = !state.primaryNavCondensed;
-      commit("UPDATE_SHOULD_COLLAPSE_PRIMARY_NAV", shouldCollapsePrimaryNav);
-    }
-
-    if (state.shouldCollapsePrimaryNav) {
-      commit("CONDENSE_PRIMARY_NAV", isSearchModalVisible);
-    }
-  },
   updateOrgMembers: ({ commit }, evt) => commit("UPDATE_ORG_MEMBERS", evt),
   updateOrgDatasetStatuses: ({ commit }, evt) =>
       commit("UPDATE_ORG_DATASET_STATUSES", evt),
