@@ -170,7 +170,6 @@ import { galleryRedirect } from './galleryRedirect'
  * Metadata Components
  */
 // const DatasetRecords = () => import('../components/datasets/records/DatasetRecords/DatasetRecords.vue')
-// const ModelRecords = () => import('../components/datasets/explore/search/ModelRecords.vue')
 // const ModelRecordsSelector = () => import('../components/datasets/metadata/models/ModelRecordsSelector.vue')
 // const Models = () => import('../components/datasets/management/GraphManagement/Models.vue')
 const RelationshipTypes = () => import('../components/datasets/management/GraphManagement/RelationshipTypes.vue')

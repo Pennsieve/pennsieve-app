@@ -32,7 +32,6 @@
           <span :title="whyNot(scope.row) || undefined">
             <bf-file-label
               :file="scope.row"
-              :search-all-data-menu="true"
               @click-name="onFileLabelClick(scope.row)"
             />
           </span>
