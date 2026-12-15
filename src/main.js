@@ -35,6 +35,7 @@ import {checkIsSubscribed} from "@/composables/useCheckTerms";
 import {useSwitchWorkspace} from "@/composables/useSwitchWorkspace";
 import { isFeatureEnabled } from '@/utils/features'
 import { loginQuery } from '@/utils/auth-redirect'
+import { needsFederatedSetup } from '@/utils/federated-profile'
 import { createPinia } from 'pinia'
 import { useDuckDBStore } from '@/stores/duckdbStore'
 
@@ -142,7 +143,8 @@ const userRoutes = [
     'data-publishing-dashboard',
     'my-workspaces',
     'my-repositories',
-    'shared-with-me'
+    'shared-with-me',
+    'federated-sign-up'
 ]
 
 router.beforeEach(async (to, from, next) => {
@@ -194,6 +196,9 @@ router.beforeEach(async (to, from, next) => {
                         }
                     })
                 })
+        }
+        if (needsFederatedSetupRedirect(to)) {
+            return next({ name: 'federated-sign-up' })
         }
         next()
     } else {
@@ -286,6 +291,9 @@ router.beforeEach(async (to, from, next) => {
             }
         }
 
+        if (needsFederatedSetupRedirect(to)) {
+            return next({ name: 'federated-sign-up' })
+        }
         next()
     }
 })
@@ -302,6 +310,14 @@ router.afterEach((to) => {
 })
 
 //  ------ HELPER FUNCTIONS -------
+
+/**
+ * A new ORCID sign-up keeps a placeholder name and email until it finishes
+ * SetupFederatedLogin, so it is sent there before going anywhere else.
+ */
+function needsFederatedSetupRedirect(to) {
+    return to.name !== 'federated-sign-up' && needsFederatedSetup(store.getters.profile)
+}
 
 async function checkActiveOrg(to) {
     const preferredOrgId = store.getters.profile.preferredOrganization
