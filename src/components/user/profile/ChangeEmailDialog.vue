@@ -8,11 +8,13 @@ import BfButton from "@/components/shared/bf-button/BfButton.vue";
 import { useGetToken } from "@/composables/useGetToken";
 import { useSendXhr } from "@/mixins/request/request_composable";
 import * as siteConfig from "@/site-config/site.json";
+import { hasPlaceholderEmail } from "@/utils/federated-profile";
 
 const isDialogVisible = defineModel("visible", { type: Boolean, default: false });
 
 const store = useStore();
 const currentEmail = computed(() => store.state.profile?.email || "");
+const hasEmail = computed(() => !hasPlaceholderEmail(store.state.profile));
 
 const emailFormRef = ref(null);
 const isSaving = ref(false);
@@ -115,10 +117,10 @@ async function updateEmail() {
 <template>
   <el-dialog v-model="isDialogVisible" width="500px" class="change-email-dialog">
     <template #header>
-      <bf-dialog-header title="Change Email Address" />
+      <bf-dialog-header :title="hasEmail ? 'Change Email Address' : 'Add Email Address'" />
     </template>
     <dialog-body>
-      <p class="current-email">
+      <p v-if="hasEmail" class="current-email">
         Current email: <strong>{{ currentEmail }}</strong>
       </p>
       <p class="email-note">

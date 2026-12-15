@@ -111,6 +111,11 @@
 
 
 
+    <!--
+      Linking needs a second sign-in while the ORCID session is active, which the
+      current auth library does not allow, so the password step is not offered.
+      The person can use another address or continue with the ORCID account alone.
+    -->
     <div
       v-if="this.askingForPassword"
       class="login-wrap"
@@ -118,62 +123,21 @@
       <h2 class="sharp-sans">
         We found an existing account
       </h2>
-      <p>A Pennsieve account exists with the email address <strong>{{emailForm.emailAddress}}</strong>. Connecting your accounts will allow you to sign-in with your email address or ORCID iD.</p>
-      <p>Please enter the password for the Pennsieve account associated with your email address.</p>
-      <el-form
-        id="password-form"
-        ref="passwordForm"
-        :model="passwordForm"
-        :rules="passwordRules"
-        status-icon
-        @submit.native.prevent="onSubmitAuthenticate"
+      <p>A Pennsieve account already exists with the email address <strong>{{emailForm.emailAddress}}</strong>.</p>
+      <p>Linking it to your ORCID iD isn't available here yet. To link them, contact <a href="mailto:support@pennsieve.net">support@pennsieve.net</a>. Until then, you can sign in to that account with its email address, or continue with your ORCID iD. Your ORCID account won't have that account's workspaces or datasets.</p>
+      <bf-button
+        class="saveProfile"
+        @click="onClickContinueWithoutLinking"
       >
-        <el-form-item
-          label="Email Address"
-          prop="emailAddress"
-        >
-          <el-input
-            v-model="passwordForm.emailAddress"
-            required
-            class="email-address-input"
-            readonly
-          />
-        </el-form-item>
-        <el-form-item
-          label="Password"
-          prop="password"
-          class="password-valid"
-        >
-          <el-input
-            v-model="passwordForm.password"
-            type="password"
-            @enter="onSubmitAuthenticate"
-            show-password
-          />
-        </el-form-item>
-        <el-form-item>
-          <bf-button
-            class="saveProfile"
-            :processing="isSavingProfile"
-            processing-text="Merging accounts"
-            @click="onSubmitAuthenticate"
-          >
-            Authenticate Pennsieve email account
-          </bf-button>
-          <bf-button
-            class="saveProfile"
-            :processing="isSavingProfile"
-            processing-text="Merging accounts"
-            @click="onClickEnterDifferentEmailAddress"
-          >
-            Enter a Different Email Address
-          </bf-button>
-        </el-form-item>
-      </el-form>
+        Continue with ORCID iD
+      </bf-button>
+      <bf-button
+        class="saveProfile secondary"
+        @click="onClickEnterDifferentEmailAddress"
+      >
+        Enter a Different Email Address
+      </bf-button>
     </div>
-
-
-
     <div
       v-if="this.askingToConnect"
       class="login-wrap"
@@ -251,6 +215,8 @@ import Request from '@/mixins/request'
 import EventBus from "../../utils/event-bus";
 import {useGetToken} from "@/composables/useGetToken";
 import {useSendXhr} from "@/mixins/request/request_composable";
+import { hasPlaceholderEmail } from "@/utils/federated-profile";
+import { DEFAULT_LANDING_PATH } from "@/utils/auth-redirect";
 
 export default {
   name: 'SetupFederatedLogin',
@@ -397,6 +363,11 @@ export default {
   mounted () {
     this.currentCognitoUser = this.cognitoUser
     this.currentProfile = this.profile
+    // Someone who saved their email but left before naming themselves is sent
+    // back here; asking for the email again would find their own account.
+    if (!hasPlaceholderEmail(this.profile)) {
+      this.internalState = this.internalStates.askingForProfileInfo
+    }
     // Auth.currentAuthenticatedUser()
     //   .then(user => {
     //     const token = pathOr('', ['signInUserSession', 'accessToken', 'jwtToken'], user)
@@ -549,7 +520,7 @@ export default {
             },
             body: {
               organization: this.profile.preferredOrganization,
-              email: this.emailForm.email,
+              email: this.profile.email,
               url: this.profile.url,
               color: this.profile.color,
               ...profileForm
@@ -613,6 +584,10 @@ export default {
       this.toAskForEmailAddress()
     },
 
+    onClickContinueWithoutLinking: function() {
+      this.toAskForProfileInfo()
+    },
+
     onClickFinalizeIntegration: function() {
       this.openORCID()
       this.toAllDone()
@@ -635,10 +610,7 @@ export default {
     },
 
     onClickProceedToPennsieve: function() {
-      const token = this.currentAuthentication.token
-      const user = this.currentAuthentication.user
-      const userAttributes = this.currentAuthentication.userAttributes
-      EventBus.$emit('login', {token, userAttributes, user})
+      this.$router.push(DEFAULT_LANDING_PATH)
     },
 
     logError: function(fn, message, error) {
