@@ -9,6 +9,7 @@ import * as siteConfig from "@/site-config/site.json";
 import { Message } from "@element-plus/icons-vue";
 import BfButton from "@/components/shared/bf-button/BfButton.vue";
 import ChangeEmailDialog from "@/components/user/profile/ChangeEmailDialog.vue";
+import { hasPlaceholderEmail } from "@/utils/federated-profile";
 
 const store = useStore();
 const route = useRoute();
@@ -19,6 +20,8 @@ const instance = getCurrentInstance();
 const userId = computed(() => route.params.userId);
 const userProfile = computed(() => store.state.profile);
 const userEmail = computed(() => userProfile.value?.email || "");
+// An ORCID sign-up that skipped setup has a placeholder address, not a real one
+const hasEmail = computed(() => !hasPlaceholderEmail(userProfile.value));
 const isChangeEmailDialogVisible = ref(false);
 
 // Profile form setup
@@ -193,13 +196,14 @@ async function handleUpdateProfileSubmit() {
           </div>
           <div class="email-row__text">
             <span class="email-row__label">Current email</span>
-            <span class="email-row__address">{{ userEmail }}</span>
+            <span v-if="hasEmail" class="email-row__address">{{ userEmail }}</span>
+            <span v-else class="email-row__address">No email on file</span>
           </div>
         </div>
 
         <footer class="settings-card__footer">
           <bf-button class="secondary" @click="isChangeEmailDialogVisible = true">
-            Change Email
+            {{ hasEmail ? "Change Email" : "Add Email" }}
           </bf-button>
         </footer>
       </section>
