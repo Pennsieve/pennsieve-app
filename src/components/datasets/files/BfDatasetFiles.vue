@@ -541,17 +541,6 @@ export default {
       deep: true,
     },
 
-    "$store.state.uploadModule.uploadComplete": function (complete) {
-      // Clear the finished batch's rows two minutes after it completes. The
-      // flag also flips back to false (a new batch, or the reset itself), and
-      // that must cancel the pending reset rather than schedule another one.
-      clearTimeout(this.resetUploadTimer);
-      if (!complete) return;
-      this.resetUploadTimer = setTimeout(() => {
-        this.resetUpload();
-      }, 120000);
-    },
-
     "$route.query.pkgId": {
       handler: function (val, old) {
         if (val !== old) {
@@ -665,7 +654,6 @@ export default {
 
   methods: {
     ...mapActions("uploadModule", [
-      "resetUpload",
       "setCurrentTargetPackage",
     ]),
     ...mapActions("datasetsModule", ["createDatasetManifest"]),
