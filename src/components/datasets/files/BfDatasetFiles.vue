@@ -541,12 +541,6 @@ export default {
       deep: true,
     },
 
-    "$store.state.uploadModule.uploadComplete": function () {
-      setTimeout(() => {
-        this.resetUpload();
-      }, 120000);
-    },
-
     "$route.query.pkgId": {
       handler: function (val, old) {
         if (val !== old) {
@@ -660,7 +654,6 @@ export default {
 
   methods: {
     ...mapActions("uploadModule", [
-      "resetUpload",
       "setCurrentTargetPackage",
     ]),
     ...mapActions("datasetsModule", ["createDatasetManifest"]),

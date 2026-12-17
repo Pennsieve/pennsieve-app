@@ -18,6 +18,7 @@
       <bf-waiting-icon v-if="!allDone" class="pill-icon" />
       <span class="pill-label">{{ pillLabel }}</span>
       <button
+        v-if="!batchRunning"
         class="pill-dismiss"
         :title="allDone ? 'Dismiss' : 'Cancel'"
         @click.stop="onDismiss"
@@ -75,6 +76,13 @@ export default {
         else c.uploading += 1;
       }
       return c;
+    },
+
+    // A batch is being PUT to storage. resetUpload is refused in this
+    // window, so the dismiss button is hidden rather than left as a
+    // "Cancel" that does nothing.
+    batchRunning() {
+      return this.getIsUploading() && !this.getUploadComplete();
     },
 
     allDone() {
@@ -139,8 +147,8 @@ export default {
 
     onDismiss() {
       // resetUpload clears uploadFileMap + manifestFiles + progress totals.
-      // In-flight S3 PUTs continue (they hold their own references), but
-      // the UI stops tracking them.
+      // Only reachable before a batch starts or after it ends (see
+      // batchRunning).
       this.$store.dispatch("uploadModule/resetUpload");
     },
   },
