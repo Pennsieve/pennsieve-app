@@ -159,6 +159,24 @@ describe('uploadModule finalize drain', () => {
         ).not.toThrow()
     })
 
+    it('UPDATE_UPLOAD_PROGRESS ignores rows already cleared from the map', () => {
+        const state = { uploadFileMap: new Map(), uploadProgress: { total: 0, loaded: 0 } }
+        expect(() =>
+            mutations.UPDATE_UPLOAD_PROGRESS(state, { key: 'gone', loaded: 5, total: 10 })
+        ).not.toThrow()
+        expect(state.uploadProgress.loaded).toBe(0)
+    })
+
+    it('resetUpload leaves a running batch alone and clears a finished one', async () => {
+        const commit = vi.fn()
+        await actions.resetUpload({ state: { isUploading: true, uploadComplete: false }, commit })
+        expect(commit).not.toHaveBeenCalled()
+
+        await actions.resetUpload({ state: { isUploading: true, uploadComplete: true }, commit })
+        await actions.resetUpload({ state: { isUploading: false, uploadComplete: false }, commit })
+        expect(commit.mock.calls).toEqual([['RESET_UPLOADER'], ['RESET_UPLOADER']])
+    })
+
     it('reports unfinalized work while the journal is non-empty', () => {
         const state = { isUploading: false }
         expect(getters.getHasUnfinalizedWork(state)()).toBe(false)

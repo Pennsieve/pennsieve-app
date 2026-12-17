@@ -229,7 +229,12 @@ export const mutations = {
         curMap.status = statusInfo.status
     },
     UPDATE_UPLOAD_PROGRESS(state, progressInfo) {
+        // Same reasoning as SET_FILE_STATUS: this runs inside lib-storage's
+        // progress callback, so throwing on a row that has been cleared
+        // rejects the upload itself and fails a file that was transferring
+        // fine.
         let curMap = state.uploadFileMap.get(progressInfo.key)
+        if (!curMap) return
         const diff = progressInfo.loaded - curMap.progress.loaded
         curMap.progress = {
             loaded: progressInfo.loaded,
@@ -982,8 +987,13 @@ export const actions = {
         }
     },
 
-    // Reset upload action
-    resetUpload: async({ commit}) => {
+    // Reset upload action. Refused while a batch is running (isUploading
+    // stays set after the batch ends, so uploadComplete tells the two
+    // apart): the workers read the bucket, credentials and finalize queue
+    // from this state, so clearing it under them fails the files still
+    // queued and strands the ones waiting to be finalized.
+    resetUpload: async({ state, commit }) => {
+        if (state.isUploading && !state.uploadComplete) return
         commit("RESET_UPLOADER")
     },
 
