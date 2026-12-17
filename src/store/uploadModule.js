@@ -62,6 +62,18 @@ const runExclusive = (fn) => {
 // even though the org watcher that kicks it can fire repeatedly.
 let recoveryRan = false;
 
+// A finished batch's rows (failed files, placeholders awaiting Pusher) and the
+// upload pill stay up this long before the uploader is reset. The store owns
+// the timer rather than a component, so leaving the Files page can't strand a
+// timer that later fires under the next batch.
+const RESET_AFTER_COMPLETE_MS = 2 * 60 * 1000;
+let resetTimer = null;
+
+const cancelScheduledReset = () => {
+    clearTimeout(resetTimer);
+    resetTimer = null;
+};
+
 // Refresh storage credentials when the remaining TTL drops below 5 minutes —
 // same headroom the agent uses. STS returns ~1h creds.
 const CREDENTIAL_REFRESH_HEADROOM_MS = 5 * 60 * 1000;
@@ -229,7 +241,12 @@ export const mutations = {
         curMap.status = statusInfo.status
     },
     UPDATE_UPLOAD_PROGRESS(state, progressInfo) {
+        // Same reasoning as SET_FILE_STATUS: this runs inside lib-storage's
+        // progress callback, so throwing on a row that has been cleared
+        // rejects the upload itself and fails a file that was transferring
+        // fine.
         let curMap = state.uploadFileMap.get(progressInfo.key)
+        if (!curMap) return
         const diff = progressInfo.loaded - curMap.progress.loaded
         curMap.progress = {
             loaded: progressInfo.loaded,
@@ -431,6 +448,9 @@ export const actions = {
             const errMsg = "Cannot add files while upload is in progress."
             Promise.reject(new Error(errMsg)).then(resolved, rejected);
         } else {
+            // A new batch is being assembled; the previous one's reset would
+            // clear these files out of the manifest.
+            cancelScheduledReset()
 
             let targetPackage = await state.currentTargetPackage;
 
@@ -496,27 +516,62 @@ export const actions = {
             myHeaders.append('Authorization', 'Bearer ' + apiKey)
             myHeaders.append('Accept', 'application/json')
 
+            // Throws on failure so startUpload stops before syncManifest and
+            // tells the user, rather than carrying on with no manifest.
             try {
                 const resp = await fetch(url, {
                     method: "POST",
                     headers: myHeaders,
                     body: JSON.stringify({'DatasetId': datasetId})
                 })
-                if (resp.ok) {
-                    const response = await resp.json()
-                    commit('SET_MANIFEST_NODE_ID', response.manifest_node_id)
-                    return response.manifest_node_id
-
-                } else {
-                    commit('SET_MANIFEST_NODE_ID', '')
-                    return new Error(resp.statusText)
+                if (!resp.ok) {
+                    throw new Error(`manifest request failed (${resp.status}): ${resp.statusText}`)
                 }
+                const response = await resp.json()
+                commit('SET_MANIFEST_NODE_ID', response.manifest_node_id)
+                return response.manifest_node_id
             } catch (err) {
-                EventBus.$emit('ajaxError', err)
                 commit('SET_MANIFEST_NODE_ID', '')
+                throw err
             }
         }
 
+    },
+
+    // Prepare and run a batch. isUploading is set here, before the manifest
+    // and credentials requests, rather than in UploadFiles, so resetUpload is
+    // refused for the whole run and not only the PUT phase: a reset during
+    // preparation clears the bucket and credentials the PUTs are about to use.
+    startUpload: async ({ state, commit, dispatch }) => {
+        cancelScheduledReset()
+        commit('SET_IS_UPLOADING', true)
+        commit('SET_UPLOAD_COMPLETE', false)
+
+        try {
+            await dispatch('getManifestNodeId')
+            await dispatch('syncManifest')
+        } catch (e) {
+            console.error(e)
+            // End the batch as failed rather than leaving it "uploading"
+            // forever: rows syncManifest already added show as failed, and the
+            // usual reset clears them.
+            for (const [key, value] of state.uploadFileMap) {
+                if (value.status === 'waiting') {
+                    commit('SET_FILE_STATUS', { key, status: 'failed' })
+                }
+            }
+            commit('SET_UPLOAD_COMPLETE', true)
+            dispatch('scheduleUploadReset')
+            EventBus.$emit('toast', {
+                detail: {
+                    msg: 'Unable to start the upload. Please try again.',
+                    type: 'error',
+                },
+            })
+            return
+        }
+
+        await dispatch('UploadFiles')
     },
 
     // Direct-to-storage upload: PUT every file into the workspace storage
@@ -680,6 +735,7 @@ export const actions = {
         }
 
         commit('SET_UPLOAD_COMPLETE', true)
+        dispatch('scheduleUploadReset')
         trackEvent('upload_completed', { files: bucket(state.totalFilesInBatch) })
     },
 
@@ -982,9 +1038,25 @@ export const actions = {
         }
     },
 
-    // Reset upload action
-    resetUpload: async({ commit}) => {
+    // Reset upload action. Refused while a batch is running (isUploading
+    // stays set after the batch ends, so uploadComplete tells the two
+    // apart): the workers read the bucket, credentials and finalize queue
+    // from this state, so clearing it under them fails the files still
+    // queued and strands the ones waiting to be finalized.
+    resetUpload: async({ state, commit }) => {
+        if (state.isUploading && !state.uploadComplete) return
+        cancelScheduledReset()
         commit("RESET_UPLOADER")
+    },
+
+    // Reset the uploader RESET_AFTER_COMPLETE_MS after a batch completes,
+    // replacing any reset already pending.
+    scheduleUploadReset: ({ dispatch }) => {
+        cancelScheduledReset()
+        resetTimer = setTimeout(() => {
+            resetTimer = null
+            dispatch('resetUpload')
+        }, RESET_AFTER_COMPLETE_MS)
     },
 
     // Remove a single completed file from the upload map

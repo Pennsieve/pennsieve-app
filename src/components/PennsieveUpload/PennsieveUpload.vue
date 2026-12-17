@@ -318,10 +318,11 @@ function onDrop(acceptedFiles: File[]) {
 }
 
 function startUpload() {
+  // startUpload reports its own failures; this only keeps a stray rejection
+  // from going unhandled.
   store
-    .dispatch("uploadModule/getManifestNodeId")
-    .then(() => store.dispatch("uploadModule/syncManifest"))
-    .then(() => store.dispatch("uploadModule/UploadFiles"));
+    .dispatch("uploadModule/startUpload")
+    .catch((e) => console.error(e));
 
   onClose();
 }

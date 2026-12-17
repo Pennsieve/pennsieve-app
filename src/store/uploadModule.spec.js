@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/router', () => ({
     default: { currentRoute: { value: { params: { datasetId: 'N:dataset:test' } } } },
@@ -159,6 +159,24 @@ describe('uploadModule finalize drain', () => {
         ).not.toThrow()
     })
 
+    it('UPDATE_UPLOAD_PROGRESS ignores rows already cleared from the map', () => {
+        const state = { uploadFileMap: new Map(), uploadProgress: { total: 0, loaded: 0 } }
+        expect(() =>
+            mutations.UPDATE_UPLOAD_PROGRESS(state, { key: 'gone', loaded: 5, total: 10 })
+        ).not.toThrow()
+        expect(state.uploadProgress.loaded).toBe(0)
+    })
+
+    it('resetUpload leaves a running batch alone and clears a finished one', async () => {
+        const commit = vi.fn()
+        await actions.resetUpload({ state: { isUploading: true, uploadComplete: false }, commit })
+        expect(commit).not.toHaveBeenCalled()
+
+        await actions.resetUpload({ state: { isUploading: true, uploadComplete: true }, commit })
+        await actions.resetUpload({ state: { isUploading: false, uploadComplete: false }, commit })
+        expect(commit.mock.calls).toEqual([['RESET_UPLOADER'], ['RESET_UPLOADER']])
+    })
+
     it('reports unfinalized work while the journal is non-empty', () => {
         const state = { isUploading: false }
         expect(getters.getHasUnfinalizedWork(state)()).toBe(false)
@@ -209,5 +227,74 @@ describe('finalizeJournal', () => {
             finalizeJournal.add([{ manifestNodeId: 'm', datasetId: 'd', uploadId: 'a', size: 1, sha256: 'x' }])
         ).not.toThrow()
         spy.mockRestore()
+    })
+})
+
+describe('uploadModule batch lifecycle', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+    })
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it('resets the uploader two minutes after scheduling, once', () => {
+        const dispatch = vi.fn()
+        actions.scheduleUploadReset({ dispatch })
+        actions.scheduleUploadReset({ dispatch })
+
+        vi.advanceTimersByTime(2 * 60 * 1000 - 1)
+        expect(dispatch).not.toHaveBeenCalled()
+        vi.advanceTimersByTime(1)
+        expect(dispatch.mock.calls).toEqual([['resetUpload']])
+    })
+
+    it('a reset cancels the one still pending', async () => {
+        const dispatch = vi.fn()
+        actions.scheduleUploadReset({ dispatch })
+        await actions.resetUpload({ state: { isUploading: false, uploadComplete: false }, commit: vi.fn() })
+
+        vi.advanceTimersByTime(2 * 60 * 1000)
+        expect(dispatch).not.toHaveBeenCalled()
+    })
+
+    it('startUpload marks the batch uploading before preparing it, then runs it', async () => {
+        const calls = []
+        const commit = vi.fn((type, value) => calls.push([type, value]))
+        const dispatch = vi.fn((name) => {
+            calls.push([name])
+            return Promise.resolve()
+        })
+        await actions.startUpload({ state: { uploadFileMap: new Map() }, commit, dispatch })
+
+        expect(calls).toEqual([
+            ['SET_IS_UPLOADING', true],
+            ['SET_UPLOAD_COMPLETE', false],
+            ['getManifestNodeId'],
+            ['syncManifest'],
+            ['UploadFiles'],
+        ])
+    })
+
+    it('startUpload ends a batch that fails to prepare as failed, not stuck uploading', async () => {
+        const state = {
+            uploadFileMap: new Map([
+                ['new', { status: 'waiting' }],
+                ['carried-over', { status: 'finalized' }],
+            ]),
+        }
+        const commit = vi.fn()
+        const dispatch = vi.fn((name) =>
+            name === 'syncManifest' ? Promise.reject(new Error('sync failed')) : Promise.resolve()
+        )
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+
+        await actions.startUpload({ state, commit, dispatch })
+
+        expect(commit).toHaveBeenCalledWith('SET_FILE_STATUS', { key: 'new', status: 'failed' })
+        expect(commit).not.toHaveBeenCalledWith('SET_FILE_STATUS', { key: 'carried-over', status: 'failed' })
+        expect(commit).toHaveBeenLastCalledWith('SET_UPLOAD_COMPLETE', true)
+        expect(dispatch).toHaveBeenCalledWith('scheduleUploadReset')
+        expect(dispatch).not.toHaveBeenCalledWith('UploadFiles')
     })
 })
