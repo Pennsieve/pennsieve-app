@@ -12,7 +12,6 @@
         <template v-if="datasetPublicationType === PublicationType.REMOVAL">
           <a
             class="red"
-            :disabled="!!inFlightStatus"
             href="#"
             @click.prevent="
               triggerRequest(
@@ -28,7 +27,6 @@
           v-else-if="datasetPublicationType === PublicationType.REVISION"
         >
           <a
-            :disabled="!!inFlightStatus"
             href="#"
             @click.prevent="
               triggerRequest(
@@ -44,10 +42,7 @@
           v-else-if="datasetPublicationType === PublicationType.EMBARGO"
         >
           <a
-            :disabled="
-              !!inFlightStatus ||
-              datasetPublicationStatus === PublicationStatus.ACCEPTED
-            "
+            v-if="!isPublicationWorkflowInProgress"
             href="#"
             @click.prevent="
               triggerRequest(
@@ -68,10 +63,7 @@
           v-else-if="datasetPublicationType === PublicationType.RELEASE"
         >
           <a
-            :disabled="
-              !!inFlightStatus ||
-              datasetPublicationStatus === PublicationStatus.ACCEPTED
-            "
+            v-if="!isPublicationWorkflowInProgress"
             href="#"
             @click.prevent="
               triggerRequest(
@@ -90,10 +82,7 @@
         </template>
         <template v-else>
           <a
-            :disabled="
-              !!inFlightStatus ||
-              datasetPublicationStatus === PublicationStatus.ACCEPTED
-            "
+            v-if="!isPublicationWorkflowInProgress"
             href="#"
             @click.prevent="
               triggerRequest(
@@ -112,7 +101,6 @@
         </template>
         <a
           v-if="datasetPublicationStatus === PublicationStatus.FAILED"
-          :disabled="!!inFlightStatus"
           href="#"
           @click.prevent="
             triggerRequest(PublicationStatus.REJECTED, datasetPublicationType)
@@ -121,11 +109,7 @@
           Cancel
         </a>
         <a
-          v-else
-          :disabled="
-            !!inFlightStatus ||
-            datasetPublicationStatus === PublicationStatus.ACCEPTED
-          "
+          v-else-if="!isPublicationWorkflowInProgress"
           href="#"
           @click.prevent="openRejectDialog"
         >
@@ -137,7 +121,6 @@
             datasetPublicationStatus !== PublicationStatus.FAILED
           "
           href="#"
-          :disabled="!!inFlightStatus"
           @click.prevent="
             triggerRequest(PublicationStatus.CANCELLED, datasetPublicationType)
           "
@@ -150,7 +133,6 @@
         <a
           v-if="isUserDatasetOwner(dataset)"
           href="#"
-          :disabled="!!inFlightStatus"
           @click.prevent="
             triggerRequest(PublicationStatus.CANCELLED, datasetPublicationType)
           "
@@ -199,7 +181,6 @@
           isReleaseRequestEnabled
         "
         href="#"
-        :disabled="!!inFlightStatus"
         @click.prevent="
           triggerRequest(PublicationStatus.REQUESTED, PublicationType.RELEASE)
         "
@@ -209,7 +190,6 @@
       <a
         v-if="isUserDatasetOwner(dataset)"
         href="#"
-        :disabled="!!inFlightStatus"
         @click.prevent="
           triggerRequest(PublicationStatus.REQUESTED, PublicationType.REMOVAL)
         "
@@ -218,13 +198,12 @@
       </a>
     </template>
     <template v-if="datasetPublicationStatus === PublicationStatus.REJECTED">
-      <router-link :to="datasetLink" :disabled="!!inFlightStatus">
+      <router-link :to="datasetLink">
         View
       </router-link>
       <a
         v-if="isUserDatasetOwner(dataset)"
         href="#"
-        :disabled="!!inFlightStatus"
         @click.prevent="
           triggerRequest(PublicationStatus.REQUESTED, datasetPublicationType)
         "
@@ -237,7 +216,6 @@
           datasetPublicationStatus !== PublicationStatus.FAILED
         "
         href="#"
-        :disabled="!!inFlightStatus"
         @click.prevent="
           triggerRequest(PublicationStatus.CANCELLED, datasetPublicationType)
         "
@@ -337,7 +315,6 @@ export default {
 
   data: function () {
     return {
-      inFlightStatus: false,
       isDataUseAgreementSignDialogVisible: false,
       isRejectRequestDialogVisible: false,
       dataUseAgreement: {},
@@ -368,6 +345,15 @@ export default {
 
     PublicationType: function () {
       return PublicationType;
+    },
+
+    /**
+     * True while the publication workflow is running
+     * (request accepted, not yet completed or failed)
+     * @returns {Boolean}
+     */
+    isPublicationWorkflowInProgress: function () {
+      return this.datasetPublicationStatus === PublicationStatus.ACCEPTED;
     },
 
     /**
@@ -515,7 +501,6 @@ export default {
             )}`;
           }
 
-          this.inFlightStatus = true;
           return this.sendXhr(url, { method: "POST" }).then(() => {
             const actionWord =
               publicationStatus === PublicationStatus.REQUESTED
@@ -538,11 +523,7 @@ export default {
             this.refreshPublishingData(publicationStatus);
           });
         })
-        .catch((err) => {
-          useHandleXhrError(err);
-          // set inFlight to false so we can attempt to hit the button again
-          this.inFlightStatus = false;
-        });
+        .catch(useHandleXhrError);
     },
 
     /**
