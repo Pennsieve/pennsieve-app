@@ -11,6 +11,7 @@
       <template v-if="isUserPublisher && !isPublishedTab">
         <template v-if="datasetPublicationType === PublicationType.REMOVAL">
           <a
+            v-if="!isPublicationWorkflowInProgress"
             class="red"
             href="#"
             @click.prevent="
@@ -118,7 +119,8 @@
         <a
           v-if="
             isUserDatasetOwner(dataset) &&
-            datasetPublicationStatus !== PublicationStatus.FAILED
+            datasetPublicationStatus !== PublicationStatus.FAILED &&
+            !isPublicationWorkflowInProgress
           "
           href="#"
           @click.prevent="
@@ -131,7 +133,9 @@
       <!-- If user is not a publisher -->
       <template v-else>
         <a
-          v-if="isUserDatasetOwner(dataset)"
+          v-if="
+            isUserDatasetOwner(dataset) && !isPublicationWorkflowInProgress
+          "
           href="#"
           @click.prevent="
             triggerRequest(PublicationStatus.CANCELLED, datasetPublicationType)
