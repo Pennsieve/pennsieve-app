@@ -372,7 +372,7 @@ export const actions = {
     }
   },
 
-  FrefreshPublishingData: ({ dispatch }, status) => {
+  refreshPublishingData: ({ dispatch }, status) => {
     const actions = StatusActions[status]
 
     actions.forEach(action => {
