@@ -114,13 +114,22 @@
                 <template v-if="dataset.publication.type === PublicationType.EMBARGO">
                   Creating Embargoed Dataset
                 </template>
+                <template v-else-if="publicationType === PublicationType.REMOVAL">
+                  Unpublishing from Pennsieve Discover
+                </template>
                 <template v-else>
                   Publishing to Pennsieve Discover
                 </template>
               </p>
             </div>
-            <p>Publishing times can vary based on the size of your dataset.</p>
-            <p>Your dataset will remain locked until publishing has completed.</p>
+            <template v-if="publicationType === PublicationType.REMOVAL">
+              <p>Unpublishing times can vary based on the size of your dataset.</p>
+              <p>Your dataset will remain locked until unpublishing has completed.</p>
+            </template>
+            <template v-else>
+              <p>Publishing times can vary based on the size of your dataset.</p>
+              <p>Your dataset will remain locked until publishing has completed.</p>
+            </template>
           </div>
         </div>
       </el-col>
