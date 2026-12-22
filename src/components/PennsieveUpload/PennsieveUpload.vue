@@ -32,7 +32,7 @@ User archives manifest -> remove activeManifest from memory
         <bf-dialog-header :title="dialogTitle" />
       </template>
 
-      <div v-if="!isUploading" v-bind="getRootProps()">
+      <div v-if="!batchRunning" v-bind="getRootProps()">
         <input v-bind="getInputProps()" />
         <div
           :class="[
@@ -271,6 +271,9 @@ const isUploading = computed(() =>
 const uploadComplete = computed(() =>
   store.getters["uploadModule/getUploadComplete"]()
 );
+// isUploading stays set after a batch ends (until the uploader is reset), so
+// uploadComplete is what tells a running batch from a finished one.
+const batchRunning = computed(() => isUploading.value && !uploadComplete.value);
 const totalFilesInBatch = computed(() =>
   store.getters["uploadModule/getTotalFilesInBatch"]()
 );
@@ -283,21 +286,8 @@ function setOnConflict(value: "keepBoth" | "replace") {
   store.dispatch("uploadModule/setOnConflict", value);
 }
 
-const allFilesComplete = computed(() => {
-  const map = uploadMap.value;
-  if (map.size === 0) return false;
-  for (const [, value] of map) {
-    // See BfUploadInfo.vue allFilesComplete — both "processing" and
-    // "finalized" mean the user's work is done; the server is catching up.
-    if (value.status !== "processing" && value.status !== "finalized") {
-      return false;
-    }
-  }
-  return true;
-});
-
 const dialogTitle = computed(() => {
-  if (allFilesComplete.value || isUploading.value) {
+  if (batchRunning.value) {
     const fileWord = totalFilesInBatch.value === 1 ? "File" : "Files";
     return `Uploading ${totalFilesInBatch.value} ${fileWord}`;
   }

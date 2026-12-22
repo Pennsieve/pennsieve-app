@@ -443,11 +443,21 @@ export const actions = {
     },
 
     // Add files to manifest
-    addManifestFiles: async ({state, commit}, files, path) => {
-        if (state.isUploading) {
-            const errMsg = "Cannot add files while upload is in progress."
-            Promise.reject(new Error(errMsg)).then(resolved, rejected);
+    addManifestFiles: async ({state, commit, dispatch}, files, path) => {
+        if (state.isUploading && !state.uploadComplete) {
+            EventBus.$emit('toast', {
+                detail: {
+                    msg: 'Please wait for the current upload to finish before adding more files.',
+                    type: 'info',
+                },
+            })
         } else {
+            // The previous batch is finished; clear it so the new files start
+            // a fresh batch instead of being refused until the reset timer.
+            if (state.isUploading) {
+                await dispatch('resetUpload')
+            }
+
             // A new batch is being assembled; the previous one's reset would
             // clear these files out of the manifest.
             cancelScheduledReset()
