@@ -2320,7 +2320,9 @@ const router = createRouter({
         },
         {
           name: 'federated-sign-up',
-          path: '/:orgId/welcome/federated-sign-up',
+          // No workspace needed: a new ORCID sign-up may not belong to one yet
+          path: '/welcome/federated-sign-up',
+          alias: '/:orgId/welcome/federated-sign-up',
           components: {
             stage: SetupFederatedLogin
           }
