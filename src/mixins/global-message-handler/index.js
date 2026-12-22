@@ -626,7 +626,11 @@ export default {
                   'Authorization': `bearer ${token}`
                 },
                 body: {
-                  "authorizationCode": oauthCode
+                  // The API expects the whole redirect message, not just the code
+                  authorizationCode: {
+                    source: 'orcid-redirect-response',
+                    code: oauthCode
+                  }
                 }
               })
                   .then(response => {
