@@ -297,4 +297,28 @@ describe('uploadModule batch lifecycle', () => {
         expect(dispatch).toHaveBeenCalledWith('scheduleUploadReset')
         expect(dispatch).not.toHaveBeenCalledWith('UploadFiles')
     })
+
+    const dataset = { content: { packageType: 'DataSet' } }
+
+    it('addManifestFiles clears a finished batch before starting a new one', async () => {
+        const state = { isUploading: true, uploadComplete: true, currentTargetPackage: dataset }
+        const commit = vi.fn()
+        const dispatch = vi.fn(() => Promise.resolve())
+
+        await actions.addManifestFiles({ state, commit, dispatch }, ['file'])
+
+        expect(dispatch).toHaveBeenCalledWith('resetUpload')
+        expect(commit).toHaveBeenCalledWith('ADD_FILES_TO_MANIFEST', ['file'])
+    })
+
+    it('addManifestFiles refuses files while a batch is running', async () => {
+        const state = { isUploading: true, uploadComplete: false, currentTargetPackage: dataset }
+        const commit = vi.fn()
+        const dispatch = vi.fn()
+
+        await actions.addManifestFiles({ state, commit, dispatch }, ['file'])
+
+        expect(dispatch).not.toHaveBeenCalled()
+        expect(commit).not.toHaveBeenCalled()
+    })
 })
