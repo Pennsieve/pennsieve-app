@@ -50,6 +50,9 @@ export const useComputeResourcesStore = defineStore('computeResources', () => {
   // Newest released tag for the default provisioner image, reported at the root
   // of GET compute-nodes so it is known even when the user has no nodes yet.
   const latestProvisionerVersion = ref(null)
+  // AWS regions a node can be created in, the platform's own first; reported
+  // at the root of GET compute-nodes only when there is more than one.
+  const computeNodeRegions = ref([])
 
   // Getters
   const getComputeNodeById = computed(() => (nodeId, scope = 'account-owner') => {
@@ -1036,6 +1039,9 @@ export const useComputeResourcesStore = defineStore('computeResources', () => {
         if (payload?.latestVersion) {
           latestProvisionerVersion.value = payload.latestVersion
         }
+        if (!Array.isArray(payload)) {
+          computeNodeRegions.value = Array.isArray(payload?.regions) ? payload.regions : []
+        }
         
         // Sort nodes by name for consistent ordering
         const sortedData = Array.isArray(data) ? data.sort((a, b) => {
@@ -1590,6 +1596,7 @@ export const useComputeResourcesStore = defineStore('computeResources', () => {
     findComputeNodeByUuid,
     getLatestProvisionerVersion,
     latestProvisionerVersion,
+    computeNodeRegions,
     DEFAULT_PROVISIONER_IMAGE,
     getNodePermissions,
     isNodeUpdating,

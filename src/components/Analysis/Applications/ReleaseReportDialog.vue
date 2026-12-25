@@ -9,7 +9,8 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useStore } from "vuex";
 import BfButton from "@/components/shared/bf-button/BfButton.vue";
-import { nodeGpu, gpuName } from "../ComputeNodes/computeNodeHelpers";
+import { nodeGpu, gpuName, outsidePlatformRegion, regionLabel, nodeRegion } from "../ComputeNodes/computeNodeHelpers";
+import { useComputeResourcesStore } from "@/stores/computeResourcesStore";
 import {
   fetchRun,
   fetchSamplePlan,
@@ -49,6 +50,9 @@ const loading = ref(false);
 let timer = null;
 
 const offer = computed(() => nodeRunOffer(props.version));
+// A node in another region than the platform's can't run the sample run.
+const computeResourcesStore = useComputeResourcesStore();
+const elsewhere = (n) => outsidePlatformRegion(n, computeResourcesStore.computeNodeRegions);
 const chosenNode = computed(() => nodes.value.find((n) => n.uuid === nodeId.value) || null);
 const nodeLine = (n) => {
   const g = nodeGpu(n);
@@ -146,7 +150,8 @@ const load = async () => {
     ]);
     plan.value = p;
     nodes.value = nodesFor(store.state.analysisModule.computeNodes, { gpu: !!p.gpu });
-    if (nodes.value.length === 1) nodeId.value = nodes.value[0].uuid;
+    const usable = nodes.value.filter((n) => !elsewhere(n));
+    if (usable.length === 1) nodeId.value = usable[0].uuid;
     phase.value = "pick";
   } catch (e) {
     phase.value = "failed";
@@ -204,7 +209,13 @@ const runLink = computed(() => (run.value?.uuid ? { name: store.state.activeOrga
       <div v-if="nodes.length" class="rr-field">
         <label for="rr-node">Compute node{{ plan?.gpu ? " (with a GPU)" : "" }}</label>
         <el-select id="rr-node" v-model="nodeId" placeholder="Choose a node" class="rr-select">
-          <el-option v-for="n in nodes" :key="n.uuid" :label="nodeLine(n)" :value="n.uuid" />
+          <el-option
+            v-for="n in nodes"
+            :key="n.uuid"
+            :label="elsewhere(n) ? `${nodeLine(n)} · in ${regionLabel(nodeRegion(n))}, not available` : nodeLine(n)"
+            :value="n.uuid"
+            :disabled="elsewhere(n)"
+          />
         </el-select>
       </div>
       <el-alert v-else type="warning" :closable="false" show-icon>
@@ -212,6 +223,7 @@ const runLink = computed(() => (run.value?.uuid ? { name: store.state.activeOrga
       </el-alert>
       <ul class="rr-notes">
         <li>The run uses the node's compute and bills your account for it.</li>
+        <li>The node must be in the platform's region (US East). A node in another region can't make a release report: use the shared Pennsieve compute node instead.</li>
         <li>The outputs go into the version's release report, which is public for a public app.</li>
         <li>Inputs are the release's own test inputs, not any of your data.</li>
       </ul>
