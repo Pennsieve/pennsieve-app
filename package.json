@@ -78,7 +78,7 @@
     "marked": "^9.0.0",
     "moment": "^2.29.4",
     "moment-range": "^4.0.2",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.1",
     "pdfjs-dist": "^4.0.379",
     "pennsieve-dashboard": "^1.1.0",
     "pinia": "^3.0.3",
