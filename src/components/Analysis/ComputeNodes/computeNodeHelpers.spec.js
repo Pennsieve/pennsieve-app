@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  regionChoices,
+  regionFormValue,
+  regionCreateField,
+  applyRegionLimits,
+  regionLabel,
+  outsidePlatformRegion,
   nodeTab,
   nodeStatus,
   canToggleStatus,
@@ -228,5 +234,64 @@ describe("nodeRegion", () => {
     expect(nodeRegion({ queueUrl: "https://queue.amazonaws.com/1/q" })).toBe("us-east-1");
     expect(nodeRegion({})).toBe("");
     expect(nodeRegion(null)).toBe("");
+  });
+});
+
+describe("a new node's region", () => {
+  const regions = ["us-east-1", "af-south-1"];
+
+  it("offers a choice only when the platform lists more than its own region", () => {
+    for (const none of [undefined, null, [], ["us-east-1"]]) {
+      expect(regionChoices(none)).toEqual([]);
+    }
+    expect(regionChoices(regions)).toEqual(regions);
+  });
+
+  it("sends a region only for one other than the platform's own", () => {
+    expect(regionFormValue("us-east-1", regions)).toBe("");
+    expect(regionFormValue("", regions)).toBe("");
+    expect(regionFormValue("af-south-1", regions)).toBe("af-south-1");
+    // A default create is what it was before regions.
+    expect(regionCreateField("")).toEqual({});
+    expect(regionCreateField("af-south-1")).toEqual({ region: "af-south-1" });
+  });
+
+  it("keeps a chosen region when the list of regions goes away", () => {
+    // Chosen while the list was there; the request is built from the form alone.
+    const form = { region: regionFormValue("af-south-1", regions) };
+    expect(regionCreateField(form.region)).toEqual({ region: "af-south-1" });
+  });
+
+  it("puts back what a node outside the platform's region can't have", () => {
+    const base = { region: "af-south-1", deploymentMode: "basic", enableLLMAccess: false, llmBaaAcknowledged: false, enableInteractive: true };
+    // Nothing to put back: the same form, so a watcher doesn't loop.
+    expect(applyRegionLimits(base)).toBe(base);
+    // Compliant chosen first, then the region.
+    expect(applyRegionLimits({ ...base, deploymentMode: "compliant", enableLLMAccess: true, llmBaaAcknowledged: true })).toEqual(base);
+    // Secure with notebooks, then the region: notebooks go.
+    expect(applyRegionLimits({ ...base, deploymentMode: "secure" })).toEqual({ ...base, deploymentMode: "secure", enableInteractive: false });
+    // Secure without notebooks stays.
+    const secure = { ...base, deploymentMode: "secure", enableInteractive: false };
+    expect(applyRegionLimits(secure)).toBe(secure);
+    // In the platform's own region nothing is touched.
+    const home = { ...base, region: "", deploymentMode: "compliant", enableLLMAccess: true, llmBaaAcknowledged: true };
+    expect(applyRegionLimits(home)).toBe(home);
+  });
+
+  it("tells a node outside the platform's region", () => {
+    const away = { region: "af-south-1" };
+    expect(outsidePlatformRegion(away, regions)).toBe(true);
+    expect(outsidePlatformRegion({ region: "us-east-1" }, regions)).toBe(false);
+    expect(outsidePlatformRegion({ computeNodeGatewayUrl: "https://a.lambda-url.af-south-1.on.aws/" }, regions)).toBe(true);
+    // Unknown: not said to be outside; the backend decides.
+    expect(outsidePlatformRegion({}, regions)).toBe(false);
+    expect(outsidePlatformRegion(away, [])).toBe(false);
+    expect(outsidePlatformRegion(away, undefined)).toBe(false);
+  });
+
+  it("names the regions it knows", () => {
+    expect(regionLabel("af-south-1")).toBe("Africa (Cape Town) · af-south-1");
+    expect(regionLabel("me-central-1")).toBe("me-central-1");
+    expect(regionLabel(undefined)).toBe("");
   });
 });

@@ -10,6 +10,7 @@ import BfDialogHeader from '@/components/shared/bf-dialog-header/BfDialogHeader.
 import DialogBody from '@/components/shared/dialog-body/DialogBody.vue'
 import IconInfo from '@/components/icons/IconInfo.vue'
 import ConnectAwsAccountDialog from '@/components/user/integrations/ConnectAwsAccountDialog.vue'
+import { regionLabel, regionChoices, regionFormValue, regionCreateField, applyRegionLimits } from './computeNodeHelpers'
 
 const props = defineProps({
   dialogVisible: Boolean,
@@ -52,8 +53,29 @@ const computeNode = ref({
   maxGpuInstances: 2,
   gpuTier: 'small',
   enableInteractive: false,
-  maxInteractiveSessions: 2
+  maxInteractiveSessions: 2,
+  region: ''
 })
+
+// The regions the node can be put in: empty unless the platform offers more
+// than its own, and then the select is shown, starting on the platform's.
+// The form keeps a region only for one outside the platform's (''), so a
+// choice, once made, is sent whatever a later fetch does to the list.
+const regions = computed(() => {
+  const choices = regionChoices(computeResourcesStore.computeNodeRegions)
+  const chosen = computeNode.value.region
+  return chosen && !choices.includes(chosen) ? [...choices, chosen] : choices
+})
+const selectedRegion = computed(() => computeNode.value.region || regions.value[0] || '')
+const outsideHome = computed(() => !!computeNode.value.region)
+// Outside the platform's region a node can't yet be compliant, have LLM
+// access, or have notebooks in secure mode: what is chosen and no longer
+// possible is put back.
+const notebooksUnavailable = computed(() => outsideHome.value && computeNode.value.deploymentMode === 'secure')
+watch(computeNode, (form) => {
+  const limited = applyRegionLimits(form)
+  if (limited !== form) computeNode.value = limited
+}, { deep: true })
 
 // New nodes are always pinned to the newest released provisioner tag (never a
 // floating "latest"). The version comes from the compute-nodes list; when it is
@@ -326,7 +348,8 @@ const closeDialog = () => {
     maxGpuInstances: 2,
     gpuTier: 'small',
     enableInteractive: false,
-    maxInteractiveSessions: 2
+    maxInteractiveSessions: 2,
+    region: ''
   }
   emit('close', false)
   if (computeNodeForm.value) {
@@ -350,7 +373,8 @@ const handleCreateComputeNode = async () => {
       llmBaaAcknowledged: computeNode.value.llmBaaAcknowledged,
       maxGpuInstances: computeNode.value.enableGpu ? computeNode.value.maxGpuInstances : 0,
       gpuTier: computeNode.value.enableGpu ? computeNode.value.gpuTier : 'small',
-      maxInteractiveSessions: computeNode.value.enableInteractive ? computeNode.value.maxInteractiveSessions : 0
+      maxInteractiveSessions: computeNode.value.enableInteractive ? computeNode.value.maxInteractiveSessions : 0,
+      ...regionCreateField(computeNode.value.region)
     }
 
     await createComputeNode(formattedComputeNode)
@@ -573,6 +597,27 @@ onMounted(() => {
         </div>
 
         <div class="form-section">
+          <div v-if="regions.length" class="form-field">
+            <label class="field-label">Region</label>
+            <el-select
+              :model-value="selectedRegion"
+              :disabled="isLoading"
+              class="region-select"
+              aria-label="Region"
+              @update:model-value="(r) => (computeNode.region = regionFormValue(r, computeResourcesStore.computeNodeRegions))"
+            >
+              <el-option v-for="r in regions" :key="r" :value="r" :label="regionLabel(r)" />
+            </el-select>
+            <div class="field-help">
+              The AWS region the node runs in: its compute, and the files it works on, stay there. It can't be changed later.
+              <template v-if="outsideHome">
+                The region must be enabled in your AWS account. Compliant mode, LLM access, and notebooks on secure nodes aren't available in this region yet.
+                "Try this app", release reports and sample outputs can't be made on a node here either: use the shared Pennsieve compute node, or one in {{ regionLabel(regions[0]) }}, for those.
+                Steps set to run on Lambda run on ECS instead.
+              </template>
+            </div>
+          </div>
+
           <div class="form-field">
             <label class="field-label">Deployment Mode</label>
             <el-radio-group v-model="computeNode.deploymentMode" class="deployment-mode-group">
@@ -585,8 +630,8 @@ onMounted(() => {
                 <span class="mode-description">Dedicated VPC with NAT Gateway and VPC flow logs. Best for production workloads needing isolation.</span>
               </div>
               <div class="deployment-mode-option">
-                <el-radio value="compliant">Compliant</el-radio>
-                <span class="mode-description">Dedicated VPC with VPC endpoints (no internet access), KMS encryption, and flow logs. Best for HIPAA/NIST regulated environments.</span>
+                <el-radio value="compliant" :disabled="outsideHome">Compliant</el-radio>
+                <span class="mode-description">Dedicated VPC with VPC endpoints (no internet access), KMS encryption, and flow logs. Best for HIPAA/NIST regulated environments.<template v-if="outsideHome"> Not available in {{ regionLabel(selectedRegion) }} yet.</template></span>
               </div>
             </el-radio-group>
           </div>
@@ -631,9 +676,10 @@ onMounted(() => {
                 <label class="field-label">Enable LLM Access</label>
                 <div class="field-help">
                   When enabled, workflow processors running on this compute node can call AI language models through the Pennsieve LLM Governor, which enforces budget limits and usage tracking. The default budget is $5 per day. To adjust this limit, contact the Pennsieve team.
+                  <template v-if="outsideHome"> Not available in {{ regionLabel(selectedRegion) }} yet.</template>
                 </div>
               </div>
-              <el-switch v-model="computeNode.enableLLMAccess" :disabled="isLoading" />
+              <el-switch v-model="computeNode.enableLLMAccess" :disabled="isLoading || outsideHome" />
             </div>
           </div>
 
@@ -721,9 +767,10 @@ onMounted(() => {
                 <label class="field-label">Enable Interactive Notebooks</label>
                 <div class="field-help">
                   When enabled, workflows on this node can include interactive Jupyter notebook steps. Provisions a shared per-account load balancer + DNS (≈ $17–35/mo while enabled); $0 when disabled. Not available in compliant mode.
+                  <template v-if="notebooksUnavailable"> Not available on secure nodes in {{ regionLabel(selectedRegion) }} yet: choose Basic mode for notebooks.</template>
                 </div>
               </div>
-              <el-switch v-model="computeNode.enableInteractive" :disabled="isLoading" />
+              <el-switch v-model="computeNode.enableInteractive" :disabled="isLoading || notebooksUnavailable" />
             </div>
           </div>
 
@@ -975,6 +1022,10 @@ onMounted(() => {
       color: theme.$gray_4;
       margin-top: 6px;
       line-height: 1.4;
+    }
+
+    .region-select {
+      width: 100%;
     }
 
     .account-select {

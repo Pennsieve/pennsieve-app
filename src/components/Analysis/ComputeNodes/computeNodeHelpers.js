@@ -299,8 +299,80 @@ export function groupMyNodes(nodes = [], profile = null) {
   return { own, shared };
 }
 
-// A compute node's AWS region: account-service doesn't record it, but its
-// queue's URL (https://sqs.<region>.amazonaws.com/...; queue.amazonaws.com,
+// The regions a new node can be put in (GET compute-nodes' regions, the
+// platform's own first) and what a node outside the platform's region can't
+// have yet. The backend refuses the same; this only says so beforehand.
+const REGION_NAMES = {
+  "us-east-1": "US East (N. Virginia)",
+  "us-east-2": "US East (Ohio)",
+  "us-west-2": "US West (Oregon)",
+  "ca-central-1": "Canada (Central)",
+  "eu-west-1": "Europe (Ireland)",
+  "eu-west-2": "Europe (London)",
+  "eu-central-1": "Europe (Frankfurt)",
+  "eu-central-2": "Europe (Zurich)",
+  "af-south-1": "Africa (Cape Town)",
+  "ap-southeast-2": "Asia Pacific (Sydney)",
+};
+
+// "Africa (Cape Town) · af-south-1", or the code alone for a region not named here.
+export function regionLabel(region) {
+  return REGION_NAMES[region] ? `${REGION_NAMES[region]} · ${region}` : String(region || "");
+}
+
+// The region select is only shown when there is a choice.
+export function regionChoices(regions) {
+  return Array.isArray(regions) && regions.length > 1 ? regions : [];
+}
+
+// Whether a node is in another region than the platform's own (the first of
+// the regions). Such a node can't run app runs ("Try this app", release
+// reports) or have its runs set as examples: those are made in the
+// platform's region. False when the regions, or the node's, aren't known:
+// the backend refuses what isn't possible, with the reason.
+export function outsidePlatformRegion(cn, regions) {
+  const home = regionChoices(regions)[0];
+  const region = nodeRegion(cn);
+  return !!home && !!region && region !== home;
+}
+
+// What the form keeps for a region picked from the choices: "" for the
+// platform's own (the first), the region otherwise. Kept this way, a chosen
+// region doesn't depend on the list afterwards: if a later fetch returns no
+// regions, the choice is still sent, and the backend refuses it if it is no
+// longer offered.
+export function regionFormValue(picked, regions) {
+  const home = regionChoices(regions)[0];
+  return picked && picked !== home ? picked : "";
+}
+
+// What the create request carries: nothing for the platform's own region, so
+// a node there is asked for exactly as before a region could be chosen.
+export function regionCreateField(formRegion) {
+  return formRegion ? { region: formRegion } : {};
+}
+
+// Outside the platform's region a node can't yet be compliant, have LLM
+// access, or have notebooks in secure mode. Returns the form with what is
+// chosen and not possible there put back; the form itself when nothing is.
+export function applyRegionLimits(form) {
+  if (!form.region) return form;
+  const deploymentMode = form.deploymentMode === "compliant" ? "basic" : form.deploymentMode;
+  const limited = {
+    ...form,
+    deploymentMode,
+    enableLLMAccess: false,
+    llmBaaAcknowledged: false,
+    enableInteractive: deploymentMode === "secure" ? false : form.enableInteractive,
+  };
+  const changed = ["deploymentMode", "enableLLMAccess", "llmBaaAcknowledged", "enableInteractive"].some(
+    (k) => limited[k] !== form[k],
+  );
+  return changed ? limited : form;
+}
+
+// A compute node's AWS region: account-service returns it; for a response
+// without one, its queue's URL (https://sqs.<region>.amazonaws.com/...; queue.amazonaws.com,
 // SQS's legacy host, is us-east-1's) and its gateway's
 // (https://<id>.lambda-url.<region>.on.aws/) name it. "" when unknown.
 export function nodeRegion(cn) {
